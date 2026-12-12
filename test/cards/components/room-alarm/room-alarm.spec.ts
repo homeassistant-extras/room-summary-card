@@ -1,6 +1,6 @@
 import { RoomAlarm } from '@cards/components/room-alarm/room-alarm';
 import { NO_ALARM } from '@delegates/checks/alarm';
-import { getOccupancyCssVars } from '@delegates/checks/occupancy';
+import { getAlarmCssVars } from '@delegates/checks/occupancy';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import { createState as s } from '@test/test-helpers';
@@ -96,7 +96,7 @@ describe('room-alarm.ts', () => {
           alarm: 'occupied',
           vars: {
             ...NO_ALARM.vars,
-            ...getOccupancyCssVars(true, config.occupancy),
+            ...getAlarmCssVars(config.occupancy!, 'var(--success-color)'),
           },
         },
       ]);
@@ -143,7 +143,7 @@ describe('room-alarm.ts', () => {
           alarm: 'occupied',
           vars: {
             ...NO_ALARM.vars,
-            ...getOccupancyCssVars(true, config.occupancy),
+            ...getAlarmCssVars(config.occupancy!, 'var(--success-color)'),
           },
         },
         NO_ALARM,

@@ -6,8 +6,13 @@
 
 import type { HASSDomEvent } from '@homeassistant-extras/hass/common/dom/fire_event';
 
-/** The alarm a room can be in. Set as the card's `alarm` attribute. */
-export type AlarmType = 'smoke' | 'gas' | 'water' | 'occupied';
+/**
+ * The alarm a room can be in. Set as the card's `alarm` attribute.
+ * `occupied` is the occupancy preset (kept for existing card-mod styles);
+ * `alarm` is a generic entry with no `type`.
+ */
+export type AlarmType =
+  'smoke' | 'gas' | 'water' | 'occupied' | 'opening' | 'alarm';
 
 /**
  * The resolved alarm for a room: which alarm won, and the CSS variables that

@@ -1,37 +1,43 @@
-import {
-  getGasCssVars,
-  getOccupancyCssVars,
-  getSmokeCssVars,
-  getWaterCssVars,
-} from '@delegates/checks/occupancy';
+import { getAlarmCssVars } from '@delegates/checks/occupancy';
 import { stateActive } from '@homeassistant-extras/hass/common/entity/state_active';
 import type { HassEntity } from '@homeassistant-extras/hass/ws/types';
 import type { AlarmState, AlarmType } from '@type/alarm';
-import type { AlarmConfig, Config } from '@type/config';
+import type { AlarmEntry, AlarmPreset, Config } from '@type/config';
 
 /** Entity states keyed by entity_id, e.g. a subscription's `states` map. */
 export type AlarmEntityStates = Record<string, HassEntity | undefined>;
 
-/**
- * One alarm the card knows how to detect: where its config lives and how its
- * CSS variables are built.
- */
-interface AlarmSource {
-  type: AlarmType;
-  config: (config: Config) => AlarmConfig | undefined;
-  vars: (isDetected: boolean, config?: AlarmConfig) => Record<string, string>;
+/** What a preset contributes: the `alarm` attribute value and a default color. */
+interface AlarmDefaults {
+  alarm: AlarmType;
+  color: string;
 }
 
+/** Built-in alarm kinds. */
+export const ALARM_PRESETS: Record<AlarmPreset, AlarmDefaults> = {
+  smoke: { alarm: 'smoke', color: 'var(--error-color)' },
+  gas: { alarm: 'gas', color: '#FF9800' },
+  water: { alarm: 'water', color: '#2196F3' },
+  occupancy: { alarm: 'occupied', color: 'var(--success-color)' },
+  opening: { alarm: 'opening', color: '#FFC107' },
+};
+
+/** An entry with no (or an unknown) `type`. */
+const GENERIC_ALARM: AlarmDefaults = {
+  alarm: 'alarm',
+  color: 'var(--primary-color)',
+};
+
 /**
- * Every alarm, in priority order: Smoke > Gas > Water > Occupancy.
- * The first one with an active entity wins and suppresses the rest.
+ * Deprecated root-level alarm keys, in their original priority order
+ * (Smoke > Gas > Water > Occupancy), and the preset each one maps to.
  */
-const ALARM_SOURCES: AlarmSource[] = [
-  { type: 'smoke', config: (c) => c.smoke, vars: getSmokeCssVars },
-  { type: 'gas', config: (c) => c.gas, vars: getGasCssVars },
-  { type: 'water', config: (c) => c.water, vars: getWaterCssVars },
-  { type: 'occupied', config: (c) => c.occupancy, vars: getOccupancyCssVars },
-];
+const LEGACY_ALARM_KEYS = [
+  ['smoke', 'smoke'],
+  ['gas', 'gas'],
+  ['water', 'water'],
+  ['occupancy', 'occupancy'],
+] as const satisfies readonly (readonly [keyof Config, AlarmPreset])[];
 
 /**
  * No alarm. Every `--alarm-*` variable is listed (as undefined) so whoever
@@ -48,25 +54,38 @@ export const NO_ALARM: AlarmState = {
 };
 
 /**
+ * Every alarm configured on the card, in priority order: the `alarms` list as
+ * written, then any deprecated root-level keys (smoke, gas, water, occupancy)
+ * converted to entries of the matching preset.
+ * @param config Card configuration
+ * @returns The alarm entries to check, highest priority first
+ */
+export const getAlarmEntries = (config: Config): AlarmEntry[] => [
+  ...(config.alarms ?? []),
+  ...LEGACY_ALARM_KEYS.flatMap(([key, type]) => {
+    const legacy = config[key];
+    return legacy ? [{ ...legacy, type }] : [];
+  }),
+];
+
+/**
  * Collects every entity that can trigger an alarm for this card.
  * @param config Card configuration
  * @returns De-duplicated entity IDs across all configured alarms
  */
 export const getAlarmEntityIds = (config: Config): string[] => {
-  const ids = ALARM_SOURCES.flatMap(
-    (source) => source.config(config)?.entities ?? [],
-  );
+  const ids = getAlarmEntries(config).flatMap((entry) => entry.entities ?? []);
   return [...new Set(ids)];
 };
 
 /**
- * Checks whether any entity of an alarm is currently detecting its condition.
+ * Checks whether any entity of an alarm is currently active.
  * @param states Entity states keyed by entity_id
- * @param config Alarm configuration
+ * @param entry Alarm entry
  * @returns True if any entity is active, false otherwise
  */
-const isDetected = (states: AlarmEntityStates, config?: AlarmConfig): boolean =>
-  config?.entities?.some((entityId) => {
+const isDetected = (states: AlarmEntityStates, entry: AlarmEntry): boolean =>
+  entry.entities?.some((entityId) => {
     const entity = states[entityId];
     return !!entity && stateActive(entity);
   }) ?? false;
@@ -81,15 +100,17 @@ export const getAlarmState = (
   config: Config,
   states: AlarmEntityStates,
 ): AlarmState => {
-  for (const source of ALARM_SOURCES) {
-    const alarmConfig = source.config(config);
-    if (isDetected(states, alarmConfig)) {
-      return {
-        alarm: source.type,
-        vars: { ...NO_ALARM.vars, ...source.vars(true, alarmConfig) },
-      };
-    }
-  }
+  const entry = getAlarmEntries(config).find((e) => isDetected(states, e));
+  if (!entry) return NO_ALARM;
 
-  return NO_ALARM;
+  // An unknown (e.g. misspelled) type falls back to a generic alarm.
+  const defaults =
+    entry.type && Object.hasOwn(ALARM_PRESETS, entry.type)
+      ? ALARM_PRESETS[entry.type]
+      : GENERIC_ALARM;
+
+  return {
+    alarm: defaults.alarm,
+    vars: { ...NO_ALARM.vars, ...getAlarmCssVars(entry, defaults.color) },
+  };
 };

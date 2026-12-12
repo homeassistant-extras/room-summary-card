@@ -1,15 +1,11 @@
 import {
   getAlarmEntityIds,
+  getAlarmEntries,
   getAlarmState,
   NO_ALARM,
   type AlarmEntityStates,
 } from '@delegates/checks/alarm';
-import {
-  getGasCssVars,
-  getOccupancyCssVars,
-  getSmokeCssVars,
-  getWaterCssVars,
-} from '@delegates/checks/occupancy';
+import { getAlarmCssVars } from '@delegates/checks/occupancy';
 import { createState as s } from '@test/test-helpers';
 import type { Config } from '@type/config';
 import { expect } from 'chai';
@@ -120,26 +116,26 @@ describe('alarm.ts', () => {
       ).to.equal('occupied');
     });
 
-    it('should resolve each alarm type with its own CSS variables', () => {
-      expect(getAlarmState(allAlarms, states(['smoke_1']))).to.deep.equal({
-        alarm: 'smoke',
-        vars: { ...NO_ALARM.vars, ...getSmokeCssVars(true, allAlarms.smoke) },
+    it('should resolve each legacy key with its preset color', () => {
+      const expected = (alarm: string, color: string, entities: string[]) => ({
+        alarm,
+        vars: { ...NO_ALARM.vars, ...getAlarmCssVars({ entities }, color) },
       });
-      expect(getAlarmState(allAlarms, states(['gas_1']))).to.deep.equal({
-        alarm: 'gas',
-        vars: { ...NO_ALARM.vars, ...getGasCssVars(true, allAlarms.gas) },
-      });
-      expect(getAlarmState(allAlarms, states(['water_1']))).to.deep.equal({
-        alarm: 'water',
-        vars: { ...NO_ALARM.vars, ...getWaterCssVars(true, allAlarms.water) },
-      });
-      expect(getAlarmState(allAlarms, states(['motion_1']))).to.deep.equal({
-        alarm: 'occupied',
-        vars: {
-          ...NO_ALARM.vars,
-          ...getOccupancyCssVars(true, allAlarms.occupancy),
-        },
-      });
+
+      expect(getAlarmState(allAlarms, states(['smoke_1']))).to.deep.equal(
+        expected('smoke', 'var(--error-color)', ['binary_sensor.smoke_1']),
+      );
+      expect(getAlarmState(allAlarms, states(['gas_1']))).to.deep.equal(
+        expected('gas', '#FF9800', ['binary_sensor.gas_1']),
+      );
+      expect(getAlarmState(allAlarms, states(['water_1']))).to.deep.equal(
+        expected('water', '#2196F3', ['binary_sensor.water_1']),
+      );
+      expect(getAlarmState(allAlarms, states(['motion_1']))).to.deep.equal(
+        expected('occupied', 'var(--success-color)', [
+          'binary_sensor.motion_1',
+        ]),
+      );
     });
 
     it('should carry the alarm config colors and options into the variables', () => {
@@ -200,6 +196,148 @@ describe('alarm.ts', () => {
           ).alarm,
         ).to.equal('occupied');
       });
+    });
+  });
+
+  describe('getAlarmEntries', () => {
+    it('should list alarms entries first, then legacy keys in old priority order', () => {
+      const config: Config = {
+        area: 'office',
+        occupancy: { entities: ['binary_sensor.motion'] },
+        smoke: { entities: ['binary_sensor.smoke'] },
+        alarms: [{ type: 'opening', entities: ['binary_sensor.door'] }],
+      };
+
+      expect(getAlarmEntries(config)).to.deep.equal([
+        { type: 'opening', entities: ['binary_sensor.door'] },
+        { type: 'smoke', entities: ['binary_sensor.smoke'] },
+        { type: 'occupancy', entities: ['binary_sensor.motion'] },
+      ]);
+    });
+
+    it('should return an empty list when nothing is configured', () => {
+      expect(getAlarmEntries({ area: 'office' })).to.deep.equal([]);
+    });
+  });
+
+  describe('alarms list', () => {
+    const door = 'binary_sensor.door';
+    const smoke = 'binary_sensor.smoke';
+    const motion = 'binary_sensor.motion';
+    const on = (...ids: string[]) =>
+      states(ids.map((id) => id.replace('binary_sensor.', '')));
+
+    it('should collect entity ids from the alarms list', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [
+          { type: 'smoke', entities: [smoke] },
+          { entities: [door, smoke] },
+        ],
+      };
+
+      expect(getAlarmEntityIds(config)).to.deep.equal([smoke, door]);
+    });
+
+    it('should let the first active entry win, in list order', () => {
+      const ordered: Config = {
+        area: 'office',
+        alarms: [
+          { type: 'smoke', entities: [smoke] },
+          { type: 'opening', entities: [door] },
+          { type: 'occupancy', entities: [motion] },
+        ],
+      };
+      const reversed: Config = {
+        ...ordered,
+        alarms: [...ordered.alarms!].reverse(),
+      };
+
+      expect(getAlarmState(ordered, on(smoke, door, motion)).alarm).to.equal(
+        'smoke',
+      );
+      expect(getAlarmState(reversed, on(smoke, door, motion)).alarm).to.equal(
+        'occupied',
+      );
+      expect(getAlarmState(ordered, on(door, motion)).alarm).to.equal(
+        'opening',
+      );
+    });
+
+    it('should check alarms entries before legacy keys', () => {
+      const config: Config = {
+        area: 'office',
+        smoke: { entities: [smoke] },
+        alarms: [{ type: 'opening', entities: [door] }],
+      };
+
+      expect(getAlarmState(config, on(smoke, door)).alarm).to.equal('opening');
+      expect(getAlarmState(config, on(smoke)).alarm).to.equal('smoke');
+    });
+
+    it('should give the opening preset its amber default', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [{ type: 'opening', entities: [door] }],
+      };
+
+      expect(getAlarmState(config, on(door))).to.deep.equal({
+        alarm: 'opening',
+        vars: {
+          ...NO_ALARM.vars,
+          ...getAlarmCssVars({ entities: [door] }, '#FFC107'),
+        },
+      });
+    });
+
+    it('should make an entry without a type a generic primary-color alarm', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [{ entities: [door] }],
+      };
+      const result = getAlarmState(config, on(door));
+
+      expect(result.alarm).to.equal('alarm');
+      expect(result.vars['--alarm-card-border-color']).to.equal(
+        'var(--primary-color)',
+      );
+    });
+
+    it('should treat an unknown type as generic', () => {
+      for (const type of ['window', 'constructor', 'toString']) {
+        const config = {
+          area: 'office',
+          alarms: [{ type, entities: [door] }],
+        } as any as Config;
+
+        expect(getAlarmState(config, on(door)).alarm).to.equal('alarm');
+      }
+    });
+
+    it('should apply the color shorthand to a preset', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [{ type: 'opening', entities: [door], color: 'pink' }],
+      };
+      const { vars } = getAlarmState(config, on(door));
+
+      expect(vars['--alarm-card-border-color']).to.equal('var(--pink-color)');
+      expect(vars['--alarm-icon-color']).to.equal('var(--pink-color)');
+    });
+
+    it('should re-style when two generic entries with different colors swap', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [
+          { entities: ['binary_sensor.toggle'], color: 'purple' },
+          { entities: [door], color: 'teal' },
+        ],
+      };
+      const first = getAlarmState(config, on('binary_sensor.toggle', door));
+      const second = getAlarmState(config, on(door));
+
+      expect(first.alarm).to.equal(second.alarm);
+      expect(first.vars).to.not.deep.equal(second.vars);
     });
   });
 });

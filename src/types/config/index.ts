@@ -81,16 +81,38 @@ export interface Config {
     | 'bar'
     | 'bar-filled';
 
-  /** Occupancy detection configuration */
+  /**
+   * Alarms that style the card border and room icon, in priority order: the
+   * first entry with an active entity wins.
+   */
+  alarms?: AlarmEntry[];
+
+  /**
+   * Occupancy detection configuration
+   *
+   * @deprecated Use an `alarms` entry with `type: occupancy`. Still works; checked after `alarms`.
+   */
   occupancy?: AlarmConfig;
 
-  /** Smoke detection configuration */
+  /**
+   * Smoke detection configuration
+   *
+   * @deprecated Use an `alarms` entry with `type: smoke`. Still works; checked after `alarms`.
+   */
   smoke?: AlarmConfig;
 
-  /** Gas detection configuration */
+  /**
+   * Gas detection configuration
+   *
+   * @deprecated Use an `alarms` entry with `type: gas`. Still works; checked after `alarms`.
+   */
   gas?: AlarmConfig;
 
-  /** Water detection configuration */
+  /**
+   * Water detection configuration
+   *
+   * @deprecated Use an `alarms` entry with `type: water`. Still works; checked after `alarms`.
+   */
   water?: AlarmConfig;
 
   /** Custom thresholds for temperature and humidity */
@@ -198,21 +220,25 @@ export type Features =
   | 'hide_hidden_entities';
 
 /**
- * @file Occupancy Configuration Types
- * @description TypeScript type definitions for occupancy detection features.
+ * Built-in alarm kinds. Each sets a default color; leaving `type` off makes a
+ * generic alarm in the theme's primary color.
  */
+export type AlarmPreset = 'smoke' | 'gas' | 'water' | 'occupancy' | 'opening';
 
 /**
- * Configuration for occupancy-based visual indicators
+ * Configuration for alarm-based visual indicators
  */
 export interface AlarmConfig {
-  /** Entity IDs for motion/occupancy sensors (required) */
+  /** Entities that trigger the alarm when any of them is active (required) */
   entities: string[];
 
-  /** Color for card border when occupied */
+  /** Color for both the card border and the room icon (shorthand) */
+  color?: string;
+
+  /** Color for card border when the alarm is active (overrides `color`) */
   card_border_color?: string;
 
-  /** Color for room icon background when occupied */
+  /** Color for room icon background when the alarm is active (overrides `color`) */
   icon_color?: string;
 
   /** Array of features to disable */
@@ -222,6 +248,14 @@ export interface AlarmConfig {
     | 'disable_icon_styles'
     | 'disable_icon_animation'
   )[];
+}
+
+/**
+ * One entry of the `alarms` list
+ */
+export interface AlarmEntry extends AlarmConfig {
+  /** Preset that supplies the default color; omit for a generic alarm */
+  type?: AlarmPreset;
 }
 
 /**
