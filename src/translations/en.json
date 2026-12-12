@@ -176,6 +176,7 @@
       "room_icon_section": "Room Icon While Firing (optional)",
       "icon": "Icon",
       "tap_action": "Tap Action (More info opens the entity that fired)",
+      "full_card": "Full Card (show only the icon, filling the card)",
       "color": "Color (border and icon)",
       "card_border_color": "Card Border Color (overrides color)",
       "icon_color": "Icon Color (overrides color)",

@@ -210,25 +210,43 @@ alarms:
 
 Other actions (`navigate`, `perform-action`, ...) run as written. When the alarm clears, the room icon and its tap go back to normal. Both are optional: without them the room icon keeps its own icon and actions.
 
+### Full Card
+
+`full_card: true` makes the alarm take over the whole card while it fires. The name, stats, entities and problem badge are hidden, and the room icon fills the card over a background tinted with the alarm color. Pair it with `icon` to show what's wrong at a glance. It's best kept for alarms that need attention, like smoke, gas or a leak.
+
+```yaml
+alarms:
+  - type: smoke
+    entities:
+      - binary_sensor.kitchen_smoke
+    icon: mdi:fire-alert
+    full_card: true
+    tap_action:
+      action: more-info
+```
+
+The card goes back to normal when the alarm clears. Tweak it with card-mod: `--alarm-full-card-icon-size` (default `80%` of the card width) and `--alarm-full-card-tint` (default `25%`).
+
 ## Configuration Options
 
 Each entry in `alarms` takes:
 
-| Option              | Type           | Default            | Description                                                                      |
-| ------------------- | -------------- | ------------------ | -------------------------------------------------------------------------------- |
-| `entities`          | array          | **Required**       | Entities that trigger the alarm when any of them is on                           |
-| `type`              | string         | none               | Preset: `smoke`, `gas`, `water`, `occupancy`, `opening`                          |
-| `color`             | string         | the preset's color | Border and icon color together                                                   |
-| `card_border_color` | string         | `color`            | Border color only; overrides `color`                                             |
-| `icon_color`        | string         | `color`            | Room icon color only; overrides `color`                                          |
-| `options`           | array          | `[]`               | Effects to turn off (see [Disable effects](#disable-effects))                    |
-| `state`             | string or list | none               | Fire when the state (or `attribute`) is this value or one of the list            |
-| `threshold`         | number         | none               | Fire when the numeric state (or `attribute`) meets this threshold                |
-| `attribute`         | string         | none               | Compare this attribute instead of the state                                      |
-| `operator`          | string         | `eq` / `gte`       | `eq` or `ne` for `state`; `gt`, `gte`, `lt`, `lte`, `eq` for `threshold`         |
-| `icon`              | string         | none               | Room icon while this alarm fires (see [Show What Fired](#show-what-fired))       |
-| `tap_action`        | action         | none               | Room icon tap while this alarm fires; `more-info` opens what fired               |
-| `conditions`        | list           | none               | Only fire while every condition matches (see [Only When](#only-when-conditions)) |
+| Option              | Type           | Default            | Description                                                                                     |
+| ------------------- | -------------- | ------------------ | ----------------------------------------------------------------------------------------------- |
+| `entities`          | array          | **Required**       | Entities that trigger the alarm when any of them is on                                          |
+| `type`              | string         | none               | Preset: `smoke`, `gas`, `water`, `occupancy`, `opening`                                         |
+| `color`             | string         | the preset's color | Border and icon color together                                                                  |
+| `card_border_color` | string         | `color`            | Border color only; overrides `color`                                                            |
+| `icon_color`        | string         | `color`            | Room icon color only; overrides `color`                                                         |
+| `options`           | array          | `[]`               | Effects to turn off (see [Disable effects](#disable-effects))                                   |
+| `state`             | string or list | none               | Fire when the state (or `attribute`) is this value or one of the list                           |
+| `threshold`         | number         | none               | Fire when the numeric state (or `attribute`) meets this threshold                               |
+| `attribute`         | string         | none               | Compare this attribute instead of the state                                                     |
+| `operator`          | string         | `eq` / `gte`       | `eq` or `ne` for `state`; `gt`, `gte`, `lt`, `lte`, `eq` for `threshold`                        |
+| `icon`              | string         | none               | Room icon while this alarm fires (see [Show What Fired](#show-what-fired))                      |
+| `full_card`         | boolean        | `false`            | Show only the room icon, filling the card, while this alarm fires (see [Full Card](#full-card)) |
+| `tap_action`        | action         | none               | Room icon tap while this alarm fires; `more-info` opens what fired                              |
+| `conditions`        | list           | none               | Only fire while every condition matches (see [Only When](#only-when-conditions))                |
 
 Colors can be any CSS color (`'#FF5722'`, `rgb(...)`) or a Home Assistant color name (`red`, `teal`, `deep-purple`, `accent`), which becomes `var(--<name>-color)`.
 
@@ -361,7 +379,7 @@ features:
 
 ## Styling with card-mod
 
-While an alarm is on, the card has an `alarm` attribute and these CSS variables:
+While an alarm is on, the card has an `alarm` attribute and these CSS variables. A `full_card` alarm also adds an `alarm-full-card` attribute.
 
 | Attribute value | Set by                            |
 | --------------- | --------------------------------- |
@@ -372,13 +390,15 @@ While an alarm is on, the card has an `alarm` attribute and these CSS variables:
 | `opening`       | `type: opening`                   |
 | `alarm`         | an entry without a (known) `type` |
 
-| Variable                    | Value                                            |
-| --------------------------- | ------------------------------------------------ |
-| `--alarm-card-border`       | e.g. `3px solid var(--success-color)`            |
-| `--alarm-card-border-color` | the border color                                 |
-| `--alarm-card-animation`    | `alarm-pulse 2s ease-in-out infinite alternate`  |
-| `--alarm-icon-color`        | the icon color                                   |
-| `--alarm-icon-animation`    | `icon-breathe 3s ease-in-out infinite alternate` |
+| Variable                      | Value                                                                 |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `--alarm-card-border`         | e.g. `3px solid var(--success-color)`                                 |
+| `--alarm-card-border-color`   | the border color                                                      |
+| `--alarm-card-animation`      | `alarm-pulse 2s ease-in-out infinite alternate`                       |
+| `--alarm-icon-color`          | the icon color                                                        |
+| `--alarm-icon-animation`      | `icon-breathe 3s ease-in-out infinite alternate`                      |
+| `--alarm-full-card-icon-size` | room icon width in full-card mode (default `80%`)                     |
+| `--alarm-full-card-tint`      | how much alarm color tints the card in full-card mode (default `25%`) |
 
 ```yaml
 card_mod:

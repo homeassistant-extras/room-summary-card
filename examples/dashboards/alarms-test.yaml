@@ -7,6 +7,7 @@
 #   Matching  — state / attribute / threshold matching (sun.sun for attributes)
 #   Conditions — only fire while other entities match (Generic toggle = "Away")
 #   Icon & tap — room icon and tap action while an alarm fires
+#   Full card  — alarm takes over the whole card (toggles on a separate card)
 #   Legacy    — deprecated `occupancy`/`smoke`/`gas`/`water` props, alone and
 #               mixed with `alarms` (alarms entries win)
 #
@@ -664,6 +665,99 @@ views:
               - type: opening
                 entities:
                   - binary_sensor.test_door
+
+      - *links
+
+  #################################################
+  # FULL CARD — alarm takes over the whole card
+  #################################################
+  - title: Full card
+    path: full-card
+    icon: mdi:fullscreen
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Full card (toggles on the first card, it never takes over)'
+            heading_style: title
+
+          # Toggles only: full-card mode hides a card's own entity icons.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Toggles'
+            features: *features
+            entities:
+              - *smoke
+              - *gas
+              - *leak
+              - *door
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Smoke → full card, fire icon, red'
+            features: *features
+            alarms:
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+                icon: mdi:fire-alert
+                full_card: true
+                tap_action:
+                  action: more-info
+
+          # No icon: the room's own icon fills the card.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: guest_bath
+            area_name: 'Leak → full card, room icon, blue'
+            features: *features
+            alarms:
+              - type: water
+                entities:
+                  - binary_sensor.test_moisture
+                full_card: true
+
+          # Two alarms: Gas takes over, Door only colors the border.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Gas → full card; Door → border only'
+            features: *features
+            alarms:
+              - type: gas
+                entities:
+                  - binary_sensor.test_gas
+                icon: mdi:gas-burner
+                full_card: true
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+
+          # No border styles: the tint falls back to the icon color.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Door → full card, no border, pink'
+            features: *features
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                icon: mdi:door-open
+                color: pink
+                full_card: true
+                options:
+                  - disabled_card_styles
 
       - *links
 

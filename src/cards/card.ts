@@ -243,6 +243,7 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
     } else {
       this.removeAttribute('alarm');
     }
+    this.toggleAttribute('alarm-full-card', !!ev.detail.full_card);
 
     for (const [name, value] of Object.entries(vars)) {
       if (value === undefined) {

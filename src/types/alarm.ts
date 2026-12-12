@@ -40,6 +40,9 @@ export interface AlarmState {
    * `tap_action`, already pointed at `entity` when it named none
    */
   tap_action?: ActionConfig;
+
+  /** The alarm takes over the whole card (from the alarm's `full_card`) */
+  full_card?: true;
 }
 
 /** Fired by `room-alarm` whenever the resolved alarm state changes. */

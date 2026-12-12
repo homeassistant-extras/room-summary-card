@@ -239,6 +239,7 @@ export const getAlarmState = (
     ...(entry.tap_action
       ? { tap_action: targetAction(entry.tap_action, entity) }
       : {}),
+    ...(entry.full_card ? { full_card: true as const } : {}),
   };
 };
 

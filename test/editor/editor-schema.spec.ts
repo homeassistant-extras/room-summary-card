@@ -479,7 +479,7 @@ describe('editor-schema.ts', () => {
       expect(section.schema[0].selector).to.deep.equal({ object: {} });
     });
 
-    it('should offer an icon and tap action for the room icon', () => {
+    it('should offer an icon, tap action and full card for the room icon', () => {
       const section = schema()[4];
 
       expect(section.type).to.equal('expandable');
@@ -489,6 +489,7 @@ describe('editor-schema.ts', () => {
       ).to.deep.equal([
         ['icon', { icon: {} }],
         ['tap_action', { ui_action: {} }],
+        ['full_card', { boolean: {} }],
       ]);
     });
 

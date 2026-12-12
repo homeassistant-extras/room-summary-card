@@ -293,6 +293,29 @@ describe('card.ts', () => {
       }
     });
 
+    it('should set alarm-full-card while a full-card alarm fires', () => {
+      announce({ ...occupied, full_card: true });
+      expect(card.hasAttribute('alarm-full-card')).to.be.true;
+
+      announce(occupied);
+      expect(card.hasAttribute('alarm-full-card')).to.be.false;
+
+      announce({ ...occupied, full_card: true });
+      announce(NO_ALARM);
+      expect(card.hasAttribute('alarm-full-card')).to.be.false;
+    });
+
+    it('should not re-render for a full-card alarm', async () => {
+      document.body.appendChild(card);
+      try {
+        await card.updateComplete;
+        announce({ ...occupied, full_card: true });
+        expect(card.isUpdatePending).to.be.false;
+      } finally {
+        card.remove();
+      }
+    });
+
     describe('alarm icon and tap action', () => {
       const doorOpen: AlarmState = {
         alarm: 'opening',

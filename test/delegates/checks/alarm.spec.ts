@@ -840,6 +840,23 @@ describe('alarm.ts', () => {
       expect(result.tap_action).to.deep.equal(tap_action);
     });
 
+    it('should flag a full-card alarm', () => {
+      expect(
+        getAlarmState(config({ full_card: true }), doors([front])).full_card,
+      ).to.equal(true);
+      expect(getAlarmState(config({}), doors([front]))).to.not.have.property(
+        'full_card',
+      );
+      expect(
+        getAlarmState(config({ full_card: false }), doors([front])),
+      ).to.not.have.property('full_card');
+    });
+
+    it('should not keep full card as room icon state', () => {
+      const result = getAlarmState(config({ full_card: true }), doors([front]));
+      expect(getAlarmRoomIcon(result)).to.be.undefined;
+    });
+
     it('should use other actions as written', () => {
       const tap_action = {
         action: 'navigate',

@@ -307,6 +307,12 @@ export interface AlarmEntry extends AlarmConfig {
    * acts on the entity that fired (e.g. `more-info` opens that door).
    */
   tap_action?: ActionConfig;
+
+  /**
+   * While this alarm fires, the card shows only the room icon, filling the
+   * card over a background tinted with the alarm color
+   */
+  full_card?: boolean;
 }
 
 /**

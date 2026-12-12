@@ -602,6 +602,12 @@ export const getAlarmEntrySchema = (
         required: false,
         selector: { ui_action: {} },
       },
+      {
+        name: 'full_card',
+        label: 'editor.alarm.full_card',
+        required: false,
+        selector: { boolean: {} },
+      },
     ],
   },
   {

@@ -121,7 +121,7 @@ This project is protected under the MIT License. For more details, refer to the 
 - [x] **`Entity Picture Display`**: automatic display of entity pictures with optional override - thanks @Zipp0KMS, @pheitman
 - [x] **`Custom Labels`**: entity and sensor labels with state/threshold-based overrides - thanks @ojm88, @bobo-cher
 - [x] **`Smoke, Gas, Water Detection`**: visual indicators for alarm states - thanks @Arjan-21, @robex2005
-- [x] **`Custom Alarms`**: `alarms` list for any entity (doors, windows, anything) with presets, list-order priority, state, attribute or threshold matching, conditions, and an alarm icon that opens what fired - thanks @marcokreeft87, @joshonmars, @bsevigny, @Ltek, @MelleD
+- [x] **`Custom Alarms`**: `alarms` list for any entity (doors, windows, anything) with presets, list-order priority, state, attribute or threshold matching, conditions, an alarm icon that opens what fired, and a full-card mode - thanks @marcokreeft87, @joshonmars, @bsevigny, @Ltek, @MelleD
 - [x] **`Entity-Based Threshold Values`**: **⭐ Contributor ⭐** dynamic threshold based on entity - thanks @Micky2149
 - [x] **`Full Card Actions`**: make entire card clickable with larger touch targets for mobile-friendly navigation - thanks @devkaiwang, @jameshirka, @ziat007
 - [x] **`Frosted Glass Theme Support`**: automatic detection and styling for Frosted Glass themes with transparent blurred card effects - thanks @devkaiwang
