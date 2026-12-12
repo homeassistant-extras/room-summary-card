@@ -1,11 +1,7 @@
 import { computeDomain } from '@homeassistant-extras/hass/common/entity/compute_domain';
 import { getSensorNumericDeviceClasses } from '@homeassistant-extras/hass/data/sensor';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
-import {
-  localize,
-  type LocalizedHaFormSchema,
-  type TranslationKey,
-} from '@localize/localize';
+import { localize, type LocalizedHaFormSchema } from '@localize/localize';
 import { INTERACTIONS } from './schema-constants';
 
 export const areaEntities = (hass: HomeAssistant, area: string) => {
@@ -487,141 +483,83 @@ export const getMainSchemaRest = (
 ];
 
 /**
- * Returns schema for a single alarm configuration (occupancy, smoke, gas_leak, or water_leak)
+ * Returns the ha-form schema for one entry of the `alarms` list.
+ * `type: 'custom'` stands in for an entry without a preset; the alarms row
+ * editor maps it to and from a missing `type`.
  */
-const getAlarmConfigSchema = (
+export const getAlarmEntrySchema = (
   hass: HomeAssistant,
-  entities: string[],
-  alarmType: 'occupancy' | 'smoke' | 'gas' | 'water',
-): LocalizedHaFormSchema => {
-  const isSmoke = alarmType === 'smoke';
-  const isGas = alarmType === 'gas';
-  const isWater = alarmType === 'water';
-
-  let label: TranslationKey;
-  let icon: string;
-  let entitiesLabel: TranslationKey;
-  let deviceClass: string[];
-
-  if (isSmoke) {
-    label = 'editor.alarm.smoke_detection';
-    icon = 'mdi:smoke-detector';
-    entitiesLabel = 'editor.alarm.smoke_detectors';
-    deviceClass = ['smoke'];
-  } else if (isGas) {
-    label = 'editor.alarm.gas_detection';
-    icon = 'mdi:gas-cylinder';
-    entitiesLabel = 'editor.alarm.gas_sensors';
-    deviceClass = ['gas'];
-  } else if (isWater) {
-    label = 'editor.alarm.water_detection';
-    icon = 'mdi:water-alert';
-    entitiesLabel = 'editor.alarm.water_sensors';
-    deviceClass = ['moisture'];
-  } else {
-    label = 'editor.alarm.occupancy_detection';
-    icon = 'mdi:motion-sensor';
-    entitiesLabel = 'editor.alarm.motion_occupancy_presence_sensors';
-    deviceClass = ['motion', 'occupancy', 'presence'];
-  }
-
-  let cardBorderColorLabel: TranslationKey;
-  let iconColorLabel: TranslationKey;
-
-  if (isSmoke) {
-    cardBorderColorLabel = 'editor.card.card_border_color_smoke';
-    iconColorLabel = 'editor.icon.icon_background_color_smoke';
-  } else if (isGas) {
-    cardBorderColorLabel = 'editor.card.card_border_color_gas';
-    iconColorLabel = 'editor.icon.icon_background_color_gas';
-  } else if (isWater) {
-    cardBorderColorLabel = 'editor.card.card_border_color_water';
-    iconColorLabel = 'editor.icon.icon_background_color_water';
-  } else {
-    cardBorderColorLabel = 'editor.card.card_border_color_occupied';
-    iconColorLabel = 'editor.icon.icon_background_color_occupied';
-  }
-
-  return {
-    name: alarmType,
-    label,
-    type: 'expandable' as const,
-    icon,
-    schema: [
-      {
-        name: 'entities',
-        label: entitiesLabel,
-        required: true,
-        selector: {
-          entity: {
-            multiple: true,
-            include_entities: entities,
-            filter: {
-              domain: ['binary_sensor'],
-              device_class: deviceClass,
-            },
+): LocalizedHaFormSchema[] => [
+  {
+    name: 'type',
+    label: 'editor.alarm.type',
+    required: true,
+    selector: {
+      select: {
+        mode: 'dropdown' as const,
+        options: (
+          ['custom', 'smoke', 'gas', 'water', 'opening', 'occupancy'] as const
+        ).map((value) => ({
+          value,
+          label: localize(hass, `editor.alarm.type_${value}`),
+        })),
+      },
+    },
+  },
+  {
+    name: 'entities',
+    label: 'editor.alarm.entities',
+    required: true,
+    selector: { entity: { multiple: true } },
+  },
+  {
+    name: 'color',
+    label: 'editor.alarm.color',
+    required: false,
+    selector: { ui_color: {} },
+  },
+  {
+    name: 'card_border_color',
+    label: 'editor.alarm.card_border_color',
+    required: false,
+    selector: { ui_color: {} },
+  },
+  {
+    name: 'icon_color',
+    label: 'editor.alarm.icon_color',
+    required: false,
+    selector: { ui_color: {} },
+  },
+  {
+    name: 'options',
+    label: 'editor.alarm.alarm_options',
+    required: false,
+    selector: {
+      select: {
+        multiple: true,
+        mode: 'list' as const,
+        options: [
+          {
+            label: localize(hass, 'editor.card.disable_card_border'),
+            value: 'disabled_card_styles',
           },
-        },
-      },
-      {
-        name: 'card_border_color',
-        label: cardBorderColorLabel,
-        required: false,
-        selector: { ui_color: {} },
-      },
-      {
-        name: 'icon_color',
-        label: iconColorLabel,
-        required: false,
-        selector: { ui_color: {} },
-      },
-      {
-        name: 'options',
-        label: 'editor.alarm.alarm_options',
-        required: false,
-        selector: {
-          select: {
-            multiple: true,
-            mode: 'list' as const,
-            options: [
-              {
-                label: localize(hass, 'editor.card.disable_card_border'),
-                value: 'disabled_card_styles',
-              },
-              {
-                label: localize(
-                  hass,
-                  'editor.card.disable_card_border_animations',
-                ),
-                value: 'disabled_card_styles_animation',
-              },
-              {
-                label: localize(hass, 'editor.icon.disable_icon_color'),
-                value: 'disable_icon_styles',
-              },
-              {
-                label: localize(hass, 'editor.icon.disable_icon_animations'),
-                value: 'disable_icon_animation',
-              },
-            ],
+          {
+            label: localize(hass, 'editor.card.disable_card_border_animations'),
+            value: 'disabled_card_styles_animation',
           },
-        },
+          {
+            label: localize(hass, 'editor.icon.disable_icon_color'),
+            value: 'disable_icon_styles',
+          },
+          {
+            label: localize(hass, 'editor.icon.disable_icon_animations'),
+            value: 'disable_icon_animation',
+          },
+        ],
       },
-    ],
-  };
-};
-
-export const getOccupancySchema = (
-  hass: HomeAssistant,
-  entities: string[],
-): LocalizedHaFormSchema[] => {
-  return [
-    getAlarmConfigSchema(hass, entities, 'occupancy'),
-    getAlarmConfigSchema(hass, entities, 'smoke'),
-    getAlarmConfigSchema(hass, entities, 'gas'),
-    getAlarmConfigSchema(hass, entities, 'water'),
-  ];
-};
+    },
+  },
+];
 
 const featuresSchema = (hass: HomeAssistant): LocalizedHaFormSchema => {
   return {

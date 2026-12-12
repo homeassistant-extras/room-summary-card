@@ -69,6 +69,23 @@ export const getAlarmEntries = (config: Config): AlarmEntry[] => [
 ];
 
 /**
+ * Moves the deprecated root-level alarm keys into the `alarms` list.
+ *
+ * Priority is unchanged: the result's `alarms` is exactly what
+ * `getAlarmEntries` returns for the original config.
+ * @param config Card configuration
+ * @returns The same config when there is nothing to migrate, otherwise a copy
+ *   with `alarms` filled in and the legacy keys removed
+ */
+export const migrateLegacyAlarms = (config: Config): Config => {
+  if (!LEGACY_ALARM_KEYS.some(([key]) => config[key])) return config;
+
+  const migrated: Config = { ...config, alarms: getAlarmEntries(config) };
+  for (const [key] of LEGACY_ALARM_KEYS) delete migrated[key];
+  return migrated;
+};
+
+/**
  * Collects every entity that can trigger an alarm for this card.
  * @param config Card configuration
  * @returns De-duplicated entity IDs across all configured alarms

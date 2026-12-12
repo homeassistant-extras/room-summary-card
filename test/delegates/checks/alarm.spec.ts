@@ -2,6 +2,7 @@ import {
   getAlarmEntityIds,
   getAlarmEntries,
   getAlarmState,
+  migrateLegacyAlarms,
   NO_ALARM,
   type AlarmEntityStates,
 } from '@delegates/checks/alarm';
@@ -338,6 +339,94 @@ describe('alarm.ts', () => {
 
       expect(first.alarm).to.equal(second.alarm);
       expect(first.vars).to.not.deep.equal(second.vars);
+    });
+  });
+
+  describe('migrateLegacyAlarms', () => {
+    it('should return the same config when there is nothing to migrate', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [{ type: 'smoke', entities: ['binary_sensor.smoke'] }],
+      };
+
+      expect(migrateLegacyAlarms(config)).to.equal(config);
+    });
+
+    it('should move every legacy key into alarms in the old priority order', () => {
+      const config: Config = {
+        area: 'office',
+        occupancy: {
+          entities: ['binary_sensor.motion'],
+          card_border_color: '#4CAF50',
+        },
+        water: { entities: ['binary_sensor.leak'] },
+        gas: { entities: ['binary_sensor.door'], icon_color: 'orange' },
+        smoke: {
+          entities: ['binary_sensor.smoke'],
+          options: ['disable_icon_animation'],
+        },
+      };
+
+      expect(migrateLegacyAlarms(config)).to.deep.equal({
+        area: 'office',
+        alarms: [
+          {
+            type: 'smoke',
+            entities: ['binary_sensor.smoke'],
+            options: ['disable_icon_animation'],
+          },
+          {
+            type: 'gas',
+            entities: ['binary_sensor.door'],
+            icon_color: 'orange',
+          },
+          { type: 'water', entities: ['binary_sensor.leak'] },
+          {
+            type: 'occupancy',
+            entities: ['binary_sensor.motion'],
+            card_border_color: '#4CAF50',
+          },
+        ],
+      });
+    });
+
+    it('should append legacy keys after existing alarms entries', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [{ type: 'opening', entities: ['binary_sensor.door'] }],
+        smoke: { entities: ['binary_sensor.smoke'] },
+      };
+
+      expect(migrateLegacyAlarms(config).alarms).to.deep.equal([
+        { type: 'opening', entities: ['binary_sensor.door'] },
+        { type: 'smoke', entities: ['binary_sensor.smoke'] },
+      ]);
+    });
+
+    it('should not change the input config', () => {
+      const config: Config = {
+        area: 'office',
+        gas: { entities: ['binary_sensor.door'] },
+      };
+      migrateLegacyAlarms(config);
+
+      expect(config).to.deep.equal({
+        area: 'office',
+        gas: { entities: ['binary_sensor.door'] },
+      });
+    });
+
+    it('should resolve to the same alarm before and after', () => {
+      const config: Config = {
+        area: 'office',
+        occupancy: { entities: ['binary_sensor.motion_1'] },
+        gas: { entities: ['binary_sensor.gas_1'], color: 'teal' },
+      };
+      const on = states(['motion_1', 'gas_1']);
+
+      expect(getAlarmState(migrateLegacyAlarms(config), on)).to.deep.equal(
+        getAlarmState(config, on),
+      );
     });
   });
 });

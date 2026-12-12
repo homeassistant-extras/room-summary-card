@@ -47,6 +47,7 @@ describe('index.ts', () => {
       'room-summary-entities-row-editor',
       'room-summary-states-row-editor',
       'room-summary-thresholds-row-editor',
+      'room-summary-alarms-row-editor',
       'room-summary-badge-row-editor',
       'room-summary-sub-element-editor',
     ];

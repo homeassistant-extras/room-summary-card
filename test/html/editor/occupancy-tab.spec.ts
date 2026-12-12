@@ -1,4 +1,5 @@
-import * as editorSchemaModule from '@editor/editor-schema';
+import type {} from '@cards/components/editor/alarms-row-editor';
+import { fireEvent } from '@homeassistant-extras/hass/common/dom/fire_event';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { renderOccupancyTab } from '@html/editor/occupancy-tab';
 import * as localizeModule from '@localize/localize';
@@ -11,7 +12,6 @@ import { stub } from 'sinon';
 describe('occupancy-tab.ts', () => {
   let mockHass: HomeAssistant;
   let mockConfig: Config;
-  let getOccupancySchemaStub: sinon.SinonStub;
   let localizeStub: sinon.SinonStub;
   let onValueChanged: sinon.SinonStub;
 
@@ -26,42 +26,8 @@ describe('occupancy-tab.ts', () => {
 
     mockConfig = {
       area: 'living_room',
-      occupancy: {
-        entities: ['binary_sensor.occupancy'],
-      },
-    } as any as Config;
-
-    getOccupancySchemaStub = stub(
-      editorSchemaModule,
-      'getOccupancySchema',
-    ).returns([
-      {
-        name: 'occupancy',
-        label: 'editor.alarm.occupancy_detection' as any,
-        type: 'expandable',
-        icon: 'mdi:motion-sensor',
-        schema: [
-          {
-            name: 'entities',
-            label: 'editor.alarm.motion_occupancy_presence_sensors' as any,
-            selector: { entity: { multiple: true } },
-          },
-        ],
-      },
-      {
-        name: 'smoke',
-        label: 'editor.alarm.smoke_detection' as any,
-        type: 'expandable',
-        icon: 'mdi:smoke-detector',
-        schema: [
-          {
-            name: 'entities',
-            label: 'editor.alarm.smoke_detectors' as any,
-            selector: { entity: { multiple: true } },
-          },
-        ],
-      },
-    ]);
+      alarms: [{ type: 'occupancy', entities: ['binary_sensor.occupancy'] }],
+    };
 
     localizeStub = stub(localizeModule, 'localize').callsFake(
       (hass: HomeAssistant, key: string) => key,
@@ -71,7 +37,6 @@ describe('occupancy-tab.ts', () => {
   });
 
   afterEach(() => {
-    getOccupancySchemaStub.restore();
     localizeStub.restore();
   });
 
@@ -103,7 +68,7 @@ describe('occupancy-tab.ts', () => {
     expect(infoHeader).to.exist;
   });
 
-  it('should render ha-form element', async () => {
+  it('should render the alarms editor with the alarms list', async () => {
     const result = renderOccupancyTab({
       hass: mockHass,
       config: mockConfig,
@@ -111,40 +76,50 @@ describe('occupancy-tab.ts', () => {
       onValueChanged,
     });
 
-    // Wrap in a container div since template has multiple root elements
     const el = await fixture(html`<div>${result}</div>`);
-    const form = el.querySelector('ha-form');
+    const editor = el.querySelector('room-summary-alarms-row-editor') as any;
 
-    expect(form).to.exist;
-    expect((form as any).hass).to.equal(mockHass);
-    expect((form as any).data).to.equal(mockConfig);
-    expect((form as any).computeLabel).to.be.a('function');
-
-    const computeLabelFn = (form as any).computeLabel;
-    const testSchema = {
-      name: 'occupancy',
-      label: 'editor.alarm.occupancy_detection' as any,
-      type: 'expandable',
-      schema: [] as any,
-    };
-    const label = computeLabelFn(testSchema);
-    expect(label).to.be.a('string');
+    expect(editor).to.exist;
+    expect(editor.hass).to.equal(mockHass);
+    expect(editor.alarms).to.equal(mockConfig.alarms);
   });
 
-  it('should call getOccupancySchema with correct parameters', () => {
-    renderOccupancyTab({
+  it('should pass an empty list when there are no alarms', async () => {
+    const result = renderOccupancyTab({
       hass: mockHass,
-      config: mockConfig,
-      entities: ['binary_sensor.occupancy', 'binary_sensor.motion'],
+      config: { area: 'living_room' },
+      entities: [],
       onValueChanged,
     });
 
-    expect(getOccupancySchemaStub.calledOnce).to.be.true;
-    expect(getOccupancySchemaStub.firstCall.args[0]).to.equal(mockHass);
-    expect(getOccupancySchemaStub.firstCall.args[1]).to.deep.equal([
-      'binary_sensor.occupancy',
-      'binary_sensor.motion',
-    ]);
+    const el = await fixture(html`<div>${result}</div>`);
+    const editor = el.querySelector('room-summary-alarms-row-editor') as any;
+
+    expect(editor.alarms).to.deep.equal([]);
+  });
+
+  it('should put a changed alarms list into the config', async () => {
+    const result = renderOccupancyTab({
+      hass: mockHass,
+      config: mockConfig,
+      entities: [],
+      onValueChanged,
+    });
+    const el = await fixture(html`<div>${result}</div>`);
+    const editor = el.querySelector<HTMLElement>(
+      'room-summary-alarms-row-editor',
+    )!;
+    const alarms = [
+      { type: 'opening' as const, entities: ['binary_sensor.door'] },
+    ];
+
+    fireEvent(editor, 'alarm-entries-value-changed', { value: alarms });
+
+    expect(onValueChanged.calledOnce).to.be.true;
+    expect(onValueChanged.firstCall.args[0].detail.value).to.deep.equal({
+      area: 'living_room',
+      alarms,
+    });
   });
 
   it('should localize info text', () => {
@@ -252,8 +227,6 @@ describe('occupancy-tab.ts', () => {
 
     const el = await fixture(html`<div>${result}</div>`);
     const forms = el.querySelectorAll('ha-form');
-    // Should have one form for occupancy/smoke and one for mold
-    expect(forms.length).to.be.greaterThan(1);
 
     // Find the mold form
     const moldForm = Array.from(forms).find(

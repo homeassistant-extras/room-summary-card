@@ -8,6 +8,7 @@
 
 import { RoomSummaryCard } from '@cards/card';
 import { Badge } from '@cards/components/badge/badge';
+import { RoomSummaryAlarmsRowEditor } from '@cards/components/editor/alarms-row-editor';
 import { RoomSummaryBadgeRowEditor } from '@cards/components/editor/badge-row-editor';
 import { RoomSummaryEntitiesRowEditor } from '@cards/components/editor/entities-row-editor';
 import { RoomSummaryEntityDetailEditor } from '@cards/components/editor/entity-detail-editor';
@@ -46,6 +47,10 @@ customElements.define(
 customElements.define(
   'room-summary-thresholds-row-editor',
   RoomSummaryThresholdsRowEditor,
+);
+customElements.define(
+  'room-summary-alarms-row-editor',
+  RoomSummaryAlarmsRowEditor,
 );
 customElements.define(
   'room-summary-badge-row-editor',

@@ -19,7 +19,6 @@ describe('editor.ts', () => {
   let dispatchStub: sinon.SinonStub;
   let fireEventStub: sinon.SinonStub;
   let getSensorsSchemaStub: sinon.SinonStub;
-  let getOccupancySchemaStub: sinon.SinonStub;
   let areaEntitiesStub: sinon.SinonStub;
   let deviceClassesStub: sinon.SinonStub;
   let mockSchema: any[];
@@ -86,9 +85,6 @@ describe('editor.ts', () => {
     getSensorsSchemaStub = stub(editorSchemaModule, 'getSensorsSchema');
     getSensorsSchemaStub.returns(mockSchema);
 
-    getOccupancySchemaStub = stub(editorSchemaModule, 'getOccupancySchema');
-    getOccupancySchemaStub.returns(mockSchema);
-
     // Stub task helper functions
     areaEntitiesStub = stub(editorSchemaModule, 'areaEntities');
     areaEntitiesStub.returns(mockTaskValue.entities);
@@ -105,7 +101,6 @@ describe('editor.ts', () => {
     dispatchStub.restore();
     fireEventStub.restore();
     getSensorsSchemaStub.restore();
-    getOccupancySchemaStub.restore();
     areaEntitiesStub.restore();
     deviceClassesStub.restore();
   });
@@ -140,15 +135,63 @@ describe('editor.ts', () => {
       expect(card['_config']).to.deep.equal(testConfig);
     });
 
-    it('should preserve existing occupancy and smoke configs', () => {
+    it('should show legacy alarm keys as alarms entries', () => {
       const testConfig: Config = {
         area: 'area_1',
         occupancy: {
           entities: ['binary_sensor.motion'],
+          card_border_color: '#4CAF50',
         },
         smoke: {
           entities: ['binary_sensor.smoke'],
         },
+      };
+
+      card.setConfig(testConfig);
+
+      expect(card['_config']).to.deep.equal({
+        area: 'area_1',
+        alarms: [
+          { type: 'smoke', entities: ['binary_sensor.smoke'] },
+          {
+            type: 'occupancy',
+            entities: ['binary_sensor.motion'],
+            card_border_color: '#4CAF50',
+          },
+        ],
+      });
+      // The config HA passed in is left alone.
+      expect(testConfig.smoke).to.exist;
+    });
+
+    it('should save migrated alarms on the next change', () => {
+      card.setConfig({
+        area: 'area_1',
+        alarms: [{ type: 'opening', entities: ['binary_sensor.door'] }],
+        gas: { entities: ['binary_sensor.shed_door'] },
+      });
+      dispatchStub.resetHistory();
+
+      card['_valueChanged'](
+        new CustomEvent('value-changed', {
+          detail: { value: { ...card['_config'], area_name: 'Shed' } },
+        }),
+      );
+
+      expect(dispatchStub.firstCall.args[0].detail.config).to.deep.equal({
+        area: 'area_1',
+        area_name: 'Shed',
+        alarms: [
+          { type: 'opening', entities: ['binary_sensor.door'] },
+          { type: 'gas', entities: ['binary_sensor.shed_door'] },
+        ],
+      });
+    });
+
+    it('should leave a config with only alarms untouched', () => {
+      const testConfig: Config = {
+        area: 'area_1',
+        alarms: [{ entities: ['input_boolean.x'], color: 'purple' }],
       };
 
       card.setConfig(testConfig);
@@ -226,10 +269,7 @@ describe('editor.ts', () => {
             stats: undefined,
             title: undefined,
           },
-          occupancy: {
-            entities: [],
-            options: [],
-          },
+          alarms: [],
         } as Config,
       };
 

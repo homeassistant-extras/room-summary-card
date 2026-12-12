@@ -6,6 +6,7 @@ import { renderOccupancyTab } from '@/html/editor/occupancy-tab';
 import { renderSensorsTab } from '@/html/editor/sensors-tab';
 import { renderTabBar } from '@/html/editor/tab-bar';
 import type { SubElementEditorConfig } from '@cards/components/editor/sub-element-editor';
+import { migrateLegacyAlarms } from '@delegates/checks/alarm';
 import { areaEntities, deviceClasses } from '@editor/editor-schema';
 import { cleanAndFireConfigChanged } from '@editor/utils/fire-config-changed';
 import { handleSubElementChanged } from '@editor/utils/handle-sub-element-changed';
@@ -268,7 +269,9 @@ export class RoomSummaryCardEditor extends LitElement {
    * @param {Config} config - The card configuration
    */
   setConfig(config: Config) {
-    this._config = { ...config };
+    // Show legacy occupancy/smoke/gas/water keys as `alarms` entries; the
+    // next change the user makes saves them in the new format.
+    this._config = migrateLegacyAlarms({ ...config });
     if (config.debug !== undefined) {
       this._debugMenuUnlocked = true;
     }

@@ -1,9 +1,8 @@
-import { getOccupancySchema } from '@editor/editor-schema';
 import { computeLabel } from '@editor/utils/compute-label';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { localize, type LocalizedHaFormSchema } from '@localize/localize';
-import type { Config, ThresholdEntry } from '@type/config';
-import { html, nothing, type TemplateResult } from 'lit';
+import type { AlarmEntry, Config, ThresholdEntry } from '@type/config';
+import { html, type TemplateResult } from 'lit';
 
 export interface OccupancyTabParams {
   hass: HomeAssistant;
@@ -13,15 +12,22 @@ export interface OccupancyTabParams {
 }
 
 /**
- * Renders the Alarm tab content for the editor (includes occupancy, smoke, and thresholds)
+ * Renders the Alarm tab content for the editor: the `alarms` list and the
+ * climate thresholds
  * @param params - Parameters for rendering the alarm tab
  * @returns TemplateResult with the alarm tab HTML
  */
 export function renderOccupancyTab(params: OccupancyTabParams): TemplateResult {
   const { hass, config, entities, onValueChanged } = params;
 
-  const schema = getOccupancySchema(hass, entities);
-  const infoText = 'editor.alarm.alarm_info';
+  const handleAlarmsChanged = (ev: CustomEvent) => {
+    const alarms = ev.detail.value as AlarmEntry[];
+    onValueChanged(
+      new CustomEvent('value-changed', {
+        detail: { value: { ...config, alarms } },
+      }),
+    );
+  };
 
   const handleTemperatureThresholdsChanged = (ev: CustomEvent) => {
     const thresholds = ev.detail.value as ThresholdEntry[];
@@ -100,19 +106,12 @@ export function renderOccupancyTab(params: OccupancyTabParams): TemplateResult {
   };
 
   return html`
-    ${
-      infoText
-        ? html` <div class="info-header">${localize(hass, infoText)}</div> `
-        : nothing
-    }
-    <ha-form
+    <div class="info-header">${localize(hass, 'editor.alarm.alarm_info')}</div>
+    <room-summary-alarms-row-editor
       .hass=${hass}
-      .data=${config}
-      .schema=${schema}
-      .computeLabel=${(schema: LocalizedHaFormSchema) =>
-        computeLabel(schema, hass)}
-      @value-changed=${onValueChanged}
-    ></ha-form>
+      .alarms=${config.alarms ?? []}
+      @alarm-entries-value-changed=${handleAlarmsChanged}
+    ></room-summary-alarms-row-editor>
     <ha-expansion-panel outlined>
       <div slot="header" class="thresholds-header">
         <ha-icon icon="mdi:thermometer-alert"></ha-icon>

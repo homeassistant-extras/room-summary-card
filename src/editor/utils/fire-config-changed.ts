@@ -28,6 +28,7 @@ export function cleanAndFireConfigChanged(
   cleanEmptyArrays(config, 'entities');
   cleanEmptyArrays(config, 'lights');
   cleanEmptyArrays(config, 'sensor_classes');
+  cleanEmptyArrays(config, 'alarms');
 
   // Clean empty strings from entity configs
   cleanEmptyProps(config, 'entity');
@@ -38,10 +39,6 @@ export function cleanAndFireConfigChanged(
   // Clean nested objects
   cleanEmptyProps(config, 'background');
   cleanEmptyProps(config, 'thresholds');
-  cleanEmptyProps(config, 'occupancy');
-  cleanEmptyProps(config, 'smoke');
-  cleanEmptyProps(config, 'gas');
-  cleanEmptyProps(config, 'water');
 
   fireEvent(element, 'config-changed', { config });
 }
