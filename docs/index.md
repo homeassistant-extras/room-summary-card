@@ -202,8 +202,8 @@ Multiple background image sources with automatic fallbacks:
 - **Icon Background**: Apply background to room icon only for subtle effects
 - **Disable Option**: Complete background image control
 
-| area picture                     | entity picture                       | background picture                         |
-| -------------------------------- | ------------------------------------ | ------------------------------------------ |
+| area picture                      | entity picture                        | background picture                          |
+| --------------------------------- | ------------------------------------- | ------------------------------------------- |
 | ![area](assets/area-picture.webp) | ![entity](assets/entity-picture.webp) | ![background](assets/background-image.webp) |
 
 📖 **See [Background Images Examples](advanced/README-EXAMPLES.md#background-images) for configuration details.**
@@ -345,8 +345,8 @@ The card supports multiple themes out of the box:
 
 ### Theme Examples
 
-| Theme         | Light                                            | Dark                                           |
-| ------------- | ------------------------------------------------ | ---------------------------------------------- |
+| Theme         | Light                                             | Dark                                            |
+| ------------- | ------------------------------------------------- | ----------------------------------------------- |
 | Default HA    | ![HA Light](assets/default-light.webp)            | ![HA Dark](assets/default-dark.webp)            |
 | UI Minimalist | ![Minimalist Light](assets/minimalist-light.webp) | ![Minimalist Dark](assets/minimalist-dark.webp) |
 | Frosted Glass | ![Frosted Light](assets/frosted-light.webp)       | ![Frosted Dark](assets/frosted-dark.webp)       |

@@ -1,48 +1,21 @@
-import { stateActive } from '@homeassistant-extras/hass/common/entity/state_active';
-import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { processHomeAssistantColors } from '@theme/colors';
 import type { AlarmConfig } from '@type/config';
 
 /**
- * Checks if an entity is currently detecting an alarm condition
- * @param hass Home Assistant instance
- * @param entityId Entity ID of the sensor
- * @returns True if condition is detected, false otherwise
- */
-const isEntityDetected = (hass: HomeAssistant, entityId: string): boolean => {
-  const entity = hass.states[entityId];
-  if (!entity) return false;
-
-  return stateActive(entity);
-};
-
-/**
- * Gets the current alarm state for a configured alarm sensor
- * @param hass Home Assistant instance
- * @param config Alarm configuration
- * @returns True if condition is detected, false otherwise
- */
-const getAlarmState = (hass: HomeAssistant, config?: AlarmConfig): boolean => {
-  if (!config) return false;
-  // Check if any of the entities detect the condition
-  return config.entities.some((entityId) => isEntityDetected(hass, entityId));
-};
-
-/**
- * Gets CSS variables for alarm styling based on current state
+ * Gets CSS variables for alarm styling based on current state.
+ *
+ * Every alarm type writes the same generic `--alarm-*` variables, so the
+ * card and icon styles need a single rule instead of one per type.
+ *
  * @param isDetected Current detection state
  * @param config Alarm configuration
- * @param prefix CSS variable prefix (e.g., 'occupancy' or 'smoke')
  * @param defaultColor Default color to use (e.g., 'var(--success-color)' or 'var(--error-color)')
- * @param animationName Animation name (e.g., 'occupancy-pulse' or 'smoke-pulse')
  * @returns Object with CSS variable names and values
  */
 const getAlarmCssVars = (
   isDetected: boolean,
   config?: AlarmConfig,
-  prefix: string = 'alarm',
   defaultColor: string = 'var(--primary-color)',
-  animationName: string = 'alarm-pulse',
 ): Record<string, string> => {
   if (!config) return {};
 
@@ -55,16 +28,16 @@ const getAlarmCssVars = (
   if (!isCardBorderDisabled) {
     const borderColor =
       processHomeAssistantColors(config.card_border_color) ?? defaultColor;
-    vars[`--${prefix}-card-border`] = `3px solid ${borderColor}`;
-    vars[`--${prefix}-card-border-color`] = borderColor;
+    vars['--alarm-card-border'] = `3px solid ${borderColor}`;
+    vars['--alarm-card-border-color'] = borderColor;
 
     // Set animation unless disabled
     const isAnimationDisabled = config.options?.includes(
       'disabled_card_styles_animation',
     );
     if (!isAnimationDisabled) {
-      vars[`--${prefix}-card-animation`] =
-        `${animationName} 2s ease-in-out infinite alternate`;
+      vars['--alarm-card-animation'] =
+        'alarm-pulse 2s ease-in-out infinite alternate';
     }
   }
 
@@ -73,32 +46,19 @@ const getAlarmCssVars = (
   if (!isIconColorDisabled) {
     const iconColor =
       processHomeAssistantColors(config.icon_color) ?? defaultColor;
-    vars[`--${prefix}-icon-color`] = iconColor;
+    vars['--alarm-icon-color'] = iconColor;
 
     // Set animation unless disabled
     const isIconAnimationDisabled = config.options?.includes(
       'disable_icon_animation',
     );
     if (!isIconAnimationDisabled) {
-      vars[`--${prefix}-icon-animation`] =
+      vars['--alarm-icon-animation'] =
         'icon-breathe 3s ease-in-out infinite alternate';
     }
   }
 
   return vars;
-};
-
-/**
- * Gets the current occupancy state for a configured occupancy sensor
- * @param hass Home Assistant instance
- * @param config Occupancy configuration
- * @returns True if occupancy is detected, false otherwise
- */
-export const getOccupancyState = (
-  hass: HomeAssistant,
-  config?: AlarmConfig,
-): boolean => {
-  return getAlarmState(hass, config);
 };
 
 /**
@@ -111,26 +71,7 @@ export const getOccupancyCssVars = (
   isOccupied: boolean,
   config?: AlarmConfig,
 ): Record<string, string> => {
-  return getAlarmCssVars(
-    isOccupied,
-    config,
-    'occupancy',
-    'var(--success-color)',
-    'occupancy-pulse',
-  );
-};
-
-/**
- * Gets the current smoke state for a configured smoke detector
- * @param hass Home Assistant instance
- * @param config Smoke configuration
- * @returns True if smoke is detected, false otherwise
- */
-export const getSmokeState = (
-  hass: HomeAssistant,
-  config?: AlarmConfig,
-): boolean => {
-  return getAlarmState(hass, config);
+  return getAlarmCssVars(isOccupied, config, 'var(--success-color)');
 };
 
 /**
@@ -143,26 +84,7 @@ export const getSmokeCssVars = (
   isSmokeDetected: boolean,
   config?: AlarmConfig,
 ): Record<string, string> => {
-  return getAlarmCssVars(
-    isSmokeDetected,
-    config,
-    'smoke',
-    'var(--error-color)',
-    'smoke-pulse',
-  );
-};
-
-/**
- * Gets the current gas state for a configured gas detector
- * @param hass Home Assistant instance
- * @param config Gas configuration
- * @returns True if gas is detected, false otherwise
- */
-export const getGasState = (
-  hass: HomeAssistant,
-  config?: AlarmConfig,
-): boolean => {
-  return getAlarmState(hass, config);
+  return getAlarmCssVars(isSmokeDetected, config, 'var(--error-color)');
 };
 
 /**
@@ -175,20 +97,7 @@ export const getGasCssVars = (
   isGasDetected: boolean,
   config?: AlarmConfig,
 ): Record<string, string> => {
-  return getAlarmCssVars(isGasDetected, config, 'gas', '#FF9800', 'gas-pulse');
-};
-
-/**
- * Gets the current water state for a configured water sensor
- * @param hass Home Assistant instance
- * @param config Water configuration
- * @returns True if water is detected, false otherwise
- */
-export const getWaterState = (
-  hass: HomeAssistant,
-  config?: AlarmConfig,
-): boolean => {
-  return getAlarmState(hass, config);
+  return getAlarmCssVars(isGasDetected, config, '#FF9800');
 };
 
 /**
@@ -201,11 +110,5 @@ export const getWaterCssVars = (
   isWaterDetected: boolean,
   config?: AlarmConfig,
 ): Record<string, string> => {
-  return getAlarmCssVars(
-    isWaterDetected,
-    config,
-    'water',
-    '#2196F3',
-    'water-pulse',
-  );
+  return getAlarmCssVars(isWaterDetected, config, '#2196F3');
 };

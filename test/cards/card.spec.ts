@@ -3,6 +3,7 @@ import { EntityCollection } from '@cards/components/entity-collection/entity-col
 import { EntitySlider } from '@cards/components/entity-slider/entity-slider';
 import { RoomStateIcon } from '@cards/components/room-state-icon/room-state-icon';
 import * as actionHandlerModule from '@delegates/action-handler-delegate';
+import { NO_ALARM } from '@delegates/checks/alarm';
 import * as setupCardModule from '@delegates/utils/setup-card';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import * as renderHorizontalSliderModule from '@html/render-horizontal-slider';
@@ -10,9 +11,10 @@ import { fixture } from '@open-wc/testing-helpers';
 import { createStateEntity as e, createState as s } from '@test/test-helpers';
 import * as cardStylesModule from '@theme/render/card-styles';
 import { styles } from '@theme/styles';
+import type { AlarmState } from '@type/alarm';
 import { expect } from 'chai';
 import { nothing, type TemplateResult } from 'lit';
-import { stub } from 'sinon';
+import { spy, stub } from 'sinon';
 
 for (const [tag, Ctor] of [
   ['room-summary-card', RoomSummaryCard],
@@ -72,7 +74,6 @@ describe('card.ts', () => {
         humidColor: undefined,
       },
       flags: {
-        alarm: 'occupied',
         dark: true,
         frostedGlass: false,
       },
@@ -131,7 +132,6 @@ describe('card.ts', () => {
       expect(card['_sensors']).to.exist;
       expect(card['_roomInformation']).to.exist;
       expect(card['dark']).to.be.true; // Since mockHass has darkMode: true
-      expect(card['alarm']).to.equal('occupied'); // Should be set based on alarm state
     });
 
     it('should update _hass when formatEntityState changes', () => {
@@ -175,7 +175,6 @@ describe('card.ts', () => {
           humidColor: undefined,
         },
         flags: {
-          alarm: undefined,
           dark: false,
           frostedGlass: false,
         },
@@ -206,6 +205,124 @@ describe('card.ts', () => {
       });
       card.hass = mockHass;
       expect(card['iconOpacityPreset']).to.be.undefined;
+    });
+  });
+
+  describe('alarm', () => {
+    const occupied = {
+      alarm: 'occupied' as const,
+      vars: {
+        ...NO_ALARM.vars,
+        '--alarm-card-border': '3px solid var(--success-color)',
+        '--alarm-icon-color': 'var(--success-color)',
+      },
+    };
+
+    const announce = (detail: AlarmState) =>
+      card['_handleAlarmChanged'](
+        new CustomEvent('room-alarm-changed', { detail }),
+      );
+
+    it('should not compute an alarm in the hass setter', () => {
+      expect(card.hasAttribute('alarm')).to.be.false;
+      expect(card.style.getPropertyValue('--alarm-card-border')).to.equal('');
+    });
+
+    it('should render room-alarm with hass and config', async () => {
+      const el = await fixture(card.render() as TemplateResult);
+      const roomAlarm = el.querySelector('room-alarm') as any;
+
+      expect(roomAlarm).to.exist;
+      expect(roomAlarm.hass).to.equal(mockHass);
+      expect(roomAlarm.config).to.equal(card['_config']);
+    });
+
+    it('should put the announced alarm and its vars on the host', () => {
+      announce(occupied);
+
+      expect(card.getAttribute('alarm')).to.equal('occupied');
+      expect(card.style.getPropertyValue('--alarm-card-border')).to.equal(
+        '3px solid var(--success-color)',
+      );
+      expect(card.style.getPropertyValue('--alarm-icon-color')).to.equal(
+        'var(--success-color)',
+      );
+    });
+
+    it('should clear the attribute and every var when the alarm clears', () => {
+      announce(occupied);
+      announce(NO_ALARM);
+
+      expect(card.hasAttribute('alarm')).to.be.false;
+      for (const name of Object.keys(NO_ALARM.vars)) {
+        expect(card.style.getPropertyValue(name)).to.equal('');
+      }
+    });
+
+    it('should drop vars the next alarm does not set', () => {
+      announce(occupied);
+      announce({
+        alarm: 'smoke',
+        vars: {
+          ...NO_ALARM.vars,
+          '--alarm-card-border': '3px solid var(--error-color)',
+        },
+      });
+
+      expect(card.getAttribute('alarm')).to.equal('smoke');
+      expect(card.style.getPropertyValue('--alarm-card-border')).to.equal(
+        '3px solid var(--error-color)',
+      );
+      expect(card.style.getPropertyValue('--alarm-icon-color')).to.equal('');
+    });
+
+    it('should not re-render when the alarm changes', async () => {
+      document.body.appendChild(card);
+      try {
+        await card.updateComplete;
+        const renderSpy = spy(card, 'render');
+
+        announce(occupied);
+        await card.updateComplete;
+
+        expect(card.isUpdatePending).to.be.false;
+        expect(renderSpy.called).to.be.false;
+        renderSpy.restore();
+      } finally {
+        card.remove();
+      }
+    });
+
+    it('should apply the alarm from a mounted room-alarm to the card', async () => {
+      const hass = {
+        ...mockHass,
+        states: {
+          ...mockHass.states,
+          'binary_sensor.motion': s('binary_sensor', 'motion', 'on'),
+        },
+        connection: { subscribeMessage: stub().resolves(() => {}) },
+        // A new formatter makes the card adopt this hass object.
+        formatEntityState: () => 'alarm state',
+      } as any as HomeAssistant;
+      card.setConfig({
+        area: 'living_room',
+        occupancy: { entities: ['binary_sensor.motion'] },
+      });
+      card.hass = hass;
+
+      document.body.appendChild(card);
+      try {
+        await card.updateComplete;
+        const roomAlarm = card.shadowRoot!.querySelector('room-alarm') as any;
+        await roomAlarm.updateComplete;
+
+        expect(card.getAttribute('alarm')).to.equal('occupied');
+        expect(card.style.getPropertyValue('--alarm-card-border')).to.equal(
+          '3px solid var(--success-color)',
+        );
+      } finally {
+        card.remove();
+      }
     });
   });
 

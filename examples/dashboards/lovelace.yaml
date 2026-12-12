@@ -42,3 +42,10 @@ lovelace:
       icon: mdi:border-color
       show_in_sidebar: false
       filename: dashboards/room-summary-card/card-border-test.yaml
+
+    rsc-alarms-test:
+      mode: yaml
+      title: Room Summary Card - Alarms Test
+      icon: mdi:alarm-light
+      show_in_sidebar: false
+      filename: dashboards/room-summary-card/alarms-test.yaml

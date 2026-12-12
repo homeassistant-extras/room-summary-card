@@ -1,0 +1,382 @@
+# Alarms test dashboard — issue #359 (dynamic `alarms` list)
+#
+# Exercises the new `alarms:` list:
+#   - every preset (smoke, gas, water, occupancy, opening) + generic entries
+#   - priority = list order (same sensors, two orders)
+#   - `color` shorthand, specific color overrides, and `options`
+#   - deprecated `occupancy`/`smoke`/`gas`/`water` props still working,
+#     alone and mixed with `alarms` (alarms entries win)
+#
+# Test entities ("Device Card Test" MQTT device, driven by helpers):
+#   binary_sensor.test_smoke     ← input_boolean.test_toggle_2 (smoke)
+#   binary_sensor.test_gas       ← input_boolean.test_toggle_3 (gas)
+#   binary_sensor.test_moisture  ← input_boolean.test_toggle_4 (moisture)
+#   binary_sensor.test_door      ← input_boolean.test_toggle_5 (door)
+#   binary_sensor.test_motion    ← input_boolean.test_toggle_6 (motion)
+#   input_boolean.test_toggle    — used directly for the generic alarm
+# Defined in integrations/mqtt_testing_device.yaml, synced by
+# automations/mqtt/sync_testing_device.yaml.
+#
+# Flip the toggles in the Triggers card (top left; header switch = all) and watch the borders/icons change.
+
+title: Room Summary Card Alarms Test
+views:
+  - title: Alarms Test
+    type: sections
+    # Each section spans the full width. A section is 12 grid columns per
+    # visible view column (36 on a screen that fits 3, 48 when it fits 4).
+    # Room cards below are 6 columns, so they pack 6 across at the 3-column
+    # width and 8 across when the window is wide enough for 4.
+    max_columns: 4
+    sections:
+      #################################################
+      # PRESETS — one trigger each, default colors
+      #################################################
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Triggers + presets (default colors)'
+            heading_style: title
+
+          # Header toggle = all on / all off.
+          # 12 columns keeps this list two room-cards wide. rows: 6 is exactly
+          # two of the preset cards (those are rows: 3), so smoke/gas/water/
+          # opening sit on the first row beside the toggles and occupancy/
+          # generic sit on a second row — they keep their height instead of
+          # stretching to the list.
+          - type: entities
+            grid_options:
+              columns: 12
+              rows: 6
+            show_header_toggle: true
+            title: 'Triggers'
+            entities:
+              - entity: input_boolean.test_toggle_2
+                name: 'Smoke → test_smoke'
+              - entity: input_boolean.test_toggle_3
+                name: 'Gas → test_gas'
+              - entity: input_boolean.test_toggle_4
+                name: 'Leak → test_moisture'
+              - entity: input_boolean.test_toggle_5
+                name: 'Door → test_door'
+              - entity: input_boolean.test_toggle_6
+                name: 'Motion → test_motion'
+              - entity: input_boolean.test_toggle
+                name: 'Generic (used directly)'
+
+          # Smoke — red
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+              rows: 3
+            area: kitchen
+            area_name: 'smoke: Smoke'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+
+          # Gas — orange
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+              rows: 3
+            area: garage
+            area_name: 'gas: Gas'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: gas
+                entities:
+                  - binary_sensor.test_gas
+
+          # Water — blue
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+              rows: 3
+            area: guest_bath
+            area_name: 'water: Leak'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: water
+                entities:
+                  - binary_sensor.test_moisture
+
+          # Opening — amber (new preset)
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+              rows: 3
+            area: office
+            area_name: 'opening: Door'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+
+          # Occupancy — green
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+              rows: 3
+            area: dining_room
+            area_name: 'occupancy: Motion'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+
+          # Generic — no type, primary color; any entity (an input_boolean here)
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+              rows: 3
+            area: living_room
+            area_name: 'generic: no type (primary color)'
+            features:
+              - skip_climate_styles
+            alarms:
+              - entities:
+                  - input_boolean.test_toggle
+
+      #################################################
+      # PRIORITY — list order decides the winner
+      #################################################
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Priority = list order'
+            heading_style: title
+
+          # Mirrors the office card: smoke > door > occupancy.
+          # Turn on Motion, then Door, then Smoke — border goes green → amber → red.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: office
+            area_name: 'Order: smoke > door > motion'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+
+          # Same three sensors, reversed. With all three on this card is green
+          # while the one above is red.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: office
+            area_name: 'Order: motion > door > smoke'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+
+          # Two generic entries with different colors — proves the card
+          # re-styles even when the `alarm` attribute stays "alarm".
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: living_room
+            area_name: 'Generic pair: generic (purple) > door (teal)'
+            features:
+              - skip_climate_styles
+            alarms:
+              - entities:
+                  - input_boolean.test_toggle
+                color: purple
+              - entities:
+                  - binary_sensor.test_door
+                color: teal
+
+      #################################################
+      # COLORS & OPTIONS
+      #################################################
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Colors & options (Door trigger)'
+            heading_style: title
+
+          # `color` shorthand sets border + icon together
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: office
+            area_name: 'color: pink (border + icon)'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                color: pink
+
+          # Specific colors win over the shorthand
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: office
+            area_name: 'border #00E676 / icon red / color ignored'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                color: pink
+                card_border_color: '#00E676'
+                icon_color: red
+
+          # Icon only (no border)
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: office
+            area_name: 'options: icon only'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                options:
+                  - disabled_card_styles
+
+          # Border only (no icon color)
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: office
+            area_name: 'options: border only'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                options:
+                  - disable_icon_styles
+
+          # Static — no animations
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: office
+            area_name: 'options: no animations'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                options:
+                  - disabled_card_styles_animation
+                  - disable_icon_animation
+
+      #################################################
+      # LEGACY — deprecated props still work
+      #################################################
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Legacy props (deprecated)'
+            heading_style: title
+
+          # Old style: door borrowing the gas slot (your shed card).
+          # Should look exactly like it did before the update.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: garage
+            area_name: 'legacy gas: slot (Door)'
+            features:
+              - skip_climate_styles
+            gas:
+              entities:
+                - binary_sensor.test_door
+
+          # Old priority still holds: smoke > gas > water > occupancy
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: kitchen
+            area_name: 'legacy: smoke > gas > water > occupancy'
+            features:
+              - skip_climate_styles
+            occupancy:
+              entities:
+                - binary_sensor.test_motion
+            water:
+              entities:
+                - binary_sensor.test_moisture
+            gas:
+              entities:
+                - binary_sensor.test_gas
+            smoke:
+              entities:
+                - binary_sensor.test_smoke
+
+          # Mixed: `alarms` entries are checked before legacy props.
+          # Door + Smoke on → amber (door), not red.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: office
+            area_name: 'mixed: alarms (Door) before legacy smoke'
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+            smoke:
+              entities:
+                - binary_sensor.test_smoke
+
+          # Migration check: YAML-mode dashboards can't open the visual editor,
+          # so paste this card into a UI (storage) dashboard, edit it, change
+          # any alarm, and confirm it saves as an `alarms:` list with the
+          # legacy keys removed.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 6
+            area: dining_room
+            area_name: 'legacy: open in editor to migrate'
+            features:
+              - skip_climate_styles
+            smoke:
+              entities:
+                - binary_sensor.test_smoke
+            occupancy:
+              entities:
+                - binary_sensor.test_motion
+              card_border_color: '#4CAF50'

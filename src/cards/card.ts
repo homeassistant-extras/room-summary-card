@@ -18,6 +18,7 @@ import {
 import { property, state } from 'lit/decorators.js';
 
 import { renderProblemIndicator, renderRoomIcon } from '@/html/icon';
+import '@cards/components/room-alarm/room-alarm';
 import '@cards/components/room-background-image/room-background-image';
 import {
   actionHandler,
@@ -34,6 +35,7 @@ import { info } from '@html/info';
 import { renderHorizontalSlider } from '@html/render-horizontal-slider';
 import { renderCardStyles } from '@theme/render/card-styles';
 import { styles } from '@theme/styles';
+import type { RoomAlarmChangedEvent } from '@type/alarm';
 import type { Config } from '@type/config';
 import type { EntityInformation, RoomInformation } from '@type/room';
 import type { SensorData } from '@type/sensor';
@@ -94,8 +96,6 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
   private hot!: boolean;
   @property({ type: Boolean, reflect: true })
   private humid!: boolean;
-  @property({ type: String, reflect: true })
-  private alarm?: 'smoke' | 'gas' | 'water' | 'occupied';
   @property({ type: Boolean, reflect: true, attribute: 'skip-mold-styles' })
   private skipMoldStyles!: boolean;
 
@@ -160,10 +160,9 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
       isActive,
       isIconActive,
       thresholds,
-      flags: { alarm, dark, frostedGlass },
+      flags: { dark, frostedGlass },
     } = getRoomProperties(hass, this._config, this);
 
-    this.alarm = alarm;
     this.dark = dark;
     this.frostedGlass = frostedGlass;
     this._isActive = isActive;
@@ -210,6 +209,29 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
           detail: { hass },
         }),
       );
+    }
+  }
+
+  /**
+   * Applies the alarm resolved by `room-alarm` straight onto the host: the
+   * `alarm` attribute and the `--alarm-*` variables are all the card and icon
+   * styles key on, so nothing is kept as state and nothing re-renders.
+   */
+  private _handleAlarmChanged(ev: RoomAlarmChangedEvent): void {
+    const { alarm, vars } = ev.detail;
+
+    if (alarm) {
+      this.setAttribute('alarm', alarm);
+    } else {
+      this.removeAttribute('alarm');
+    }
+
+    for (const [name, value] of Object.entries(vars)) {
+      if (value === undefined) {
+        this.style.removeProperty(name);
+      } else {
+        this.style.setProperty(name, value);
+      }
     }
   }
 
@@ -261,7 +283,6 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
       {
         isMainRoomEntity: true,
         isActive: this._isIconActive,
-        alarm: this.alarm,
       },
     );
 
@@ -269,7 +290,6 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
       this._hass,
       this._config,
       this._roomEntity,
-      this.alarm,
       this._isActive,
       this._thresholds,
       this._sensors?.ambientLightEntities,
@@ -291,6 +311,12 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
           .hass=${this._hass}
           .config=${this._config}
         ></room-background-image>
+
+        <room-alarm
+          .hass=${this._hass}
+          .config=${this._config}
+          @room-alarm-changed=${this._handleAlarmChanged}
+        ></room-alarm>
 
         <div class="grid">
           ${info(

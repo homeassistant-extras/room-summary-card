@@ -392,10 +392,10 @@
   dependencies:
     jsdom "^29.1.1"
 
-"@homeassistant-extras/hass@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@homeassistant-extras/hass/-/hass-0.8.0.tgz#1d6c315b0f755000e00fc1bbb3a04e4985ac92e9"
-  integrity sha512-VBj/+O1bCy68xAcYACPCzJEnryO20Vp/3Xp/53ONMzehXGnrupdjSmETY03wG57A18qvZIVeNSyZlIKSwf1NIw==
+"@homeassistant-extras/hass@^0.10.0":
+  version "0.10.0"
+  resolved "https://registry.yarnpkg.com/@homeassistant-extras/hass/-/hass-0.10.0.tgz#9719c4cf88afc8162a0bc0778fad28070bab574b"
+  integrity sha512-evgIJ3QnlTdRVZLR3pVXKfd0v0Ol3UY1F3/hSZ8oNFtNflI9gGrprZA3e3P+qJYXUSZbjdxF5ZZJdZz2xXopSg==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"

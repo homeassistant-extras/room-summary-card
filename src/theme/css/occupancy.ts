@@ -1,84 +1,37 @@
 import { css } from 'lit';
 
 /**
- * CSS styles for occupancy, smoke, gas, and water alarm-based visual indicators
+ * CSS styles for alarm-based visual indicators (occupancy, smoke, gas, water).
+ *
+ * `room-alarm` resolves which alarm is active; the card then sets the `alarm`
+ * attribute and the generic `--alarm-*` variables on its host. Every alarm
+ * type shares these rules — only the variable values differ.
  */
 export const occupancyStyles = css`
-  /* Card border styling for smoke */
-  :host([alarm='smoke']) ha-card {
-    animation: var(--smoke-card-animation, none);
-    border: var(--smoke-card-border);
+  /* Card border styling for the active alarm */
+  :host([alarm]) ha-card {
+    animation: var(--alarm-card-animation, none);
+    border: var(--alarm-card-border);
     transition:
       border-color 0.3s ease,
       box-shadow 0.3s ease;
   }
 
-  /* Card border styling for gas */
-  :host([alarm='gas']) ha-card {
-    animation: var(--gas-card-animation, none);
-    border: var(--gas-card-border);
-    transition:
-      border-color 0.3s ease,
-      box-shadow 0.3s ease;
+  /* Route the alarm onto the main room icon: room-background-image's layers
+     consume the --icon-alarm-* variables. Entity icons are left alone. */
+  :host([alarm]) room-state-icon[room] {
+    --icon-alarm-animation: var(--alarm-icon-animation);
+    --icon-alarm-color: var(--alarm-icon-color);
+    --icon-alarm-transition: all 0.3s ease;
   }
 
-  /* Card border styling for water */
-  :host([alarm='water']) ha-card {
-    animation: var(--water-card-animation, none);
-    border: var(--water-card-border);
-    transition:
-      border-color 0.3s ease,
-      box-shadow 0.3s ease;
-  }
-
-  /* Card border styling for occupancy */
-  :host([alarm='occupied']) ha-card {
-    animation: var(--occupancy-card-animation, none);
-    border: var(--occupancy-card-border);
-    transition:
-      border-color 0.3s ease,
-      box-shadow 0.3s ease;
-  }
-
-  /* Animation keyframes for smoke */
-  @keyframes smoke-pulse {
+  /* Animation keyframes for the card border glow */
+  @keyframes alarm-pulse {
     0% {
-      box-shadow: 0 0 5px var(--smoke-card-border-color, var(--error-color));
+      box-shadow: 0 0 5px var(--alarm-card-border-color, var(--primary-color));
     }
     100% {
-      box-shadow: 0 0 20px var(--smoke-card-border-color, var(--error-color));
-    }
-  }
-
-  /* Animation keyframes for gas */
-  @keyframes gas-pulse {
-    0% {
-      box-shadow: 0 0 5px var(--gas-card-border-color, #ff9800);
-    }
-    100% {
-      box-shadow: 0 0 20px var(--gas-card-border-color, #ff9800);
-    }
-  }
-
-  /* Animation keyframes for water */
-  @keyframes water-pulse {
-    0% {
-      box-shadow: 0 0 5px var(--water-card-border-color, #2196f3);
-    }
-    100% {
-      box-shadow: 0 0 20px var(--water-card-border-color, #2196f3);
-    }
-  }
-
-  /* Animation keyframes for occupancy */
-  @keyframes occupancy-pulse {
-    0% {
-      box-shadow: 0 0 5px
-        var(--occupancy-card-border-color, var(--success-color));
-    }
-    100% {
-      box-shadow: 0 0 20px
-        var(--occupancy-card-border-color, var(--success-color));
+      box-shadow: 0 0 20px var(--alarm-card-border-color, var(--primary-color));
     }
   }
 `;

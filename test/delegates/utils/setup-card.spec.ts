@@ -1,4 +1,3 @@
-import * as occupancyModule from '@delegates/checks/occupancy';
 import * as climateThresholdsModule from '@delegates/checks/thresholds';
 import * as getRoomEntityModule from '@delegates/entities/room-entity';
 import * as areaRetrieverModule from '@delegates/retrievers/area';
@@ -16,10 +15,6 @@ describe('setup-card.ts', () => {
   let getSensorsStub: SinonStub;
   let getRoomEntityStub: SinonStub;
   let climateThresholdsStub: SinonStub;
-  let getOccupancyStateStub: SinonStub;
-  let getSmokeStateStub: SinonStub;
-  let getGasStateStub: SinonStub;
-  let getWaterStateStub: SinonStub;
 
   beforeEach(() => {
     // Create stubs for all the delegate functions
@@ -27,10 +22,6 @@ describe('setup-card.ts', () => {
     getSensorsStub = stub(getSensorsModule, 'getSensors');
     getRoomEntityStub = stub(getRoomEntityModule, 'getRoomEntity');
     climateThresholdsStub = stub(climateThresholdsModule, 'climateThresholds');
-    getOccupancyStateStub = stub(occupancyModule, 'getOccupancyState');
-    getSmokeStateStub = stub(occupancyModule, 'getSmokeState');
-    getGasStateStub = stub(occupancyModule, 'getGasState');
-    getWaterStateStub = stub(occupancyModule, 'getWaterState');
 
     mockHass = {
       areas: { living_room: { area_id: 'living_room', name: 'Living Room' } },
@@ -57,10 +48,6 @@ describe('setup-card.ts', () => {
       hotColor: undefined,
       humidColor: undefined,
     });
-    getOccupancyStateStub.returns(false);
-    getSmokeStateStub.returns(false);
-    getGasStateStub.returns(false);
-    getWaterStateStub.returns(false);
   });
 
   afterEach(() => {
@@ -68,10 +55,6 @@ describe('setup-card.ts', () => {
     getSensorsStub.restore();
     getRoomEntityStub.restore();
     climateThresholdsStub.restore();
-    getOccupancyStateStub.restore();
-    getSmokeStateStub.restore();
-    getGasStateStub.restore();
-    getWaterStateStub.restore();
   });
 
   describe('getRoomProperties', () => {
@@ -82,9 +65,6 @@ describe('setup-card.ts', () => {
       // Verify all functions were called with correct parameters
       expect(getRoomEntityStub.calledWith(mockHass, config)).to.be.true;
       expect(getSensorsStub.calledWith(mockHass, config)).to.be.true;
-      expect(getOccupancyStateStub.calledWith(mockHass, config.occupancy)).to.be
-        .true;
-      expect(getSmokeStateStub.calledWith(mockHass, config.smoke)).to.be.true;
 
       // Verify climateThresholds is called with full sensor data
       expect(
@@ -109,7 +89,7 @@ describe('setup-card.ts', () => {
         'flags',
       ]);
       expect(result.flags.dark).to.be.true;
-      expect(result.flags.alarm).to.be.undefined;
+      expect(result.flags).to.have.all.keys(['dark', 'frostedGlass']);
       expect(result.flags.frostedGlass).to.be.false;
     });
 
@@ -273,159 +253,6 @@ describe('setup-card.ts', () => {
         const result = getRoomProperties(mockHass, config);
         expect(result.isActive).to.be.true;
         expect(result.isIconActive).to.be.false;
-      });
-    });
-
-    describe('alarm priority system', () => {
-      it('should call getSmokeState with smoke config', () => {
-        const config: Config = {
-          area: 'living_room',
-          smoke: { entities: ['binary_sensor.smoke_1'] },
-        };
-        getRoomProperties(mockHass, config);
-
-        expect(getSmokeStateStub.calledWith(mockHass, config.smoke)).to.be.true;
-      });
-
-      it('should call getGasState with gas config', () => {
-        const config: Config = {
-          area: 'living_room',
-          gas: { entities: ['binary_sensor.gas_1'] },
-        };
-        getRoomProperties(mockHass, config);
-
-        expect(getGasStateStub.calledWith(mockHass, config.gas)).to.be.true;
-      });
-
-      it('should call getWaterState with water config', () => {
-        const config: Config = {
-          area: 'living_room',
-          water: { entities: ['binary_sensor.water_1'] },
-        };
-        getRoomProperties(mockHass, config);
-
-        expect(getWaterStateStub.calledWith(mockHass, config.water)).to.be.true;
-      });
-
-      it('should set alarm to smoke when smoke is detected', () => {
-        const config: Config = {
-          area: 'living_room',
-          smoke: { entities: ['binary_sensor.smoke_1'] },
-        };
-        getSmokeStateStub.returns(true);
-        getGasStateStub.returns(true);
-        getWaterStateStub.returns(true);
-        getOccupancyStateStub.returns(true);
-
-        const result = getRoomProperties(mockHass, config);
-        expect(result.flags.alarm).to.equal('smoke'); // Smoke takes highest priority
-      });
-
-      it('should set alarm to gas when gas is detected and smoke is not', () => {
-        const config: Config = {
-          area: 'living_room',
-          gas: { entities: ['binary_sensor.gas_1'] },
-        };
-        getSmokeStateStub.returns(false);
-        getGasStateStub.returns(true);
-        getWaterStateStub.returns(true);
-        getOccupancyStateStub.returns(true);
-
-        const result = getRoomProperties(mockHass, config);
-        expect(result.flags.alarm).to.equal('gas'); // Gas takes priority over water and occupancy
-      });
-
-      it('should set alarm to water when water is detected and smoke/gas are not', () => {
-        const config: Config = {
-          area: 'living_room',
-          water: { entities: ['binary_sensor.water_1'] },
-        };
-        getSmokeStateStub.returns(false);
-        getGasStateStub.returns(false);
-        getWaterStateStub.returns(true);
-        getOccupancyStateStub.returns(true);
-
-        const result = getRoomProperties(mockHass, config);
-        expect(result.flags.alarm).to.equal('water'); // Water takes priority over occupancy
-      });
-
-      it('should set alarm to occupied when only occupancy is detected', () => {
-        const config: Config = {
-          area: 'living_room',
-          occupancy: { entities: ['binary_sensor.motion_1'] },
-        };
-        getSmokeStateStub.returns(false);
-        getGasStateStub.returns(false);
-        getWaterStateStub.returns(false);
-        getOccupancyStateStub.returns(true);
-
-        const result = getRoomProperties(mockHass, config);
-        expect(result.flags.alarm).to.equal('occupied');
-      });
-
-      it('should set alarm to undefined when no alarms are detected', () => {
-        const config: Config = {
-          area: 'living_room',
-          occupancy: { entities: ['binary_sensor.motion_1'] },
-          smoke: { entities: ['binary_sensor.smoke_1'] },
-          gas: { entities: ['binary_sensor.gas_1'] },
-          water: { entities: ['binary_sensor.water_1'] },
-        };
-        getSmokeStateStub.returns(false);
-        getGasStateStub.returns(false);
-        getWaterStateStub.returns(false);
-        getOccupancyStateStub.returns(false);
-
-        const result = getRoomProperties(mockHass, config);
-        expect(result.flags.alarm).to.be.undefined;
-      });
-
-      it('should prioritize smoke over all other alarms', () => {
-        const config: Config = {
-          area: 'living_room',
-          occupancy: { entities: ['binary_sensor.motion_1'] },
-          smoke: { entities: ['binary_sensor.smoke_1'] },
-          gas: { entities: ['binary_sensor.gas_1'] },
-          water: { entities: ['binary_sensor.water_1'] },
-        };
-        getSmokeStateStub.returns(true);
-        getGasStateStub.returns(true);
-        getWaterStateStub.returns(true);
-        getOccupancyStateStub.returns(true);
-
-        const result = getRoomProperties(mockHass, config);
-        expect(result.flags.alarm).to.equal('smoke');
-      });
-
-      it('should prioritize gas over water and occupancy when smoke is not detected', () => {
-        const config: Config = {
-          area: 'living_room',
-          occupancy: { entities: ['binary_sensor.motion_1'] },
-          gas: { entities: ['binary_sensor.gas_1'] },
-          water: { entities: ['binary_sensor.water_1'] },
-        };
-        getSmokeStateStub.returns(false);
-        getGasStateStub.returns(true);
-        getWaterStateStub.returns(true);
-        getOccupancyStateStub.returns(true);
-
-        const result = getRoomProperties(mockHass, config);
-        expect(result.flags.alarm).to.equal('gas');
-      });
-
-      it('should prioritize water over occupancy when smoke and gas are not detected', () => {
-        const config: Config = {
-          area: 'living_room',
-          occupancy: { entities: ['binary_sensor.motion_1'] },
-          water: { entities: ['binary_sensor.water_1'] },
-        };
-        getSmokeStateStub.returns(false);
-        getGasStateStub.returns(false);
-        getWaterStateStub.returns(true);
-        getOccupancyStateStub.returns(true);
-
-        const result = getRoomProperties(mockHass, config);
-        expect(result.flags.alarm).to.equal('water');
       });
     });
 
