@@ -1,6 +1,7 @@
 import {
   RoomSummaryAlarmsRowEditor,
   toAlarmEntry,
+  toFormData,
 } from '@cards/components/editor/alarms-row-editor';
 import * as fireEventModule from '@homeassistant-extras/hass/common/dom/fire_event';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
@@ -102,6 +103,47 @@ describe('alarms-row-editor.ts', () => {
       };
 
       expect(toAlarmEntry(entry)).to.deep.equal(entry);
+    });
+  });
+
+  describe('state field', () => {
+    it('should save a single state as a plain value', () => {
+      expect(toAlarmEntry({ entities: [], state: ['heating'] }).state).to.equal(
+        'heating',
+      );
+    });
+
+    it('should keep several states as a list', () => {
+      expect(
+        toAlarmEntry({ entities: [], state: ['open', 'unlocked'] }).state,
+      ).to.deep.equal(['open', 'unlocked']);
+    });
+
+    it('should drop a cleared state', () => {
+      expect(toAlarmEntry({ entities: [], state: [] })).to.not.have.property(
+        'state',
+      );
+    });
+
+    it('should keep a threshold of zero', () => {
+      expect(toAlarmEntry({ entities: [], threshold: 0 }).threshold).to.equal(
+        0,
+      );
+    });
+
+    it('should give the form state as a list', () => {
+      expect(
+        toFormData({ entities: [], state: 'heating' }).state,
+      ).to.deep.equal(['heating']);
+      expect(
+        toFormData({ entities: [], state: ['a', 'b'] }).state,
+      ).to.deep.equal(['a', 'b']);
+      expect(toFormData({ entities: [] })).to.not.have.property('state');
+    });
+
+    it('should give the form custom as the type of an alarm without one', () => {
+      expect(toFormData({ entities: [] }).type).to.equal('custom');
+      expect(toFormData(smoke).type).to.equal('smoke');
     });
   });
 

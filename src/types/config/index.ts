@@ -229,8 +229,33 @@ export type AlarmPreset = 'smoke' | 'gas' | 'water' | 'occupancy' | 'opening';
  * Configuration for alarm-based visual indicators
  */
 export interface AlarmConfig {
-  /** Entities that trigger the alarm when any of them is active (required) */
+  /**
+   * Entities that trigger the alarm (required). Any one of them matching is
+   * enough. Without `state` or `threshold`, "matching" means active (on, open,
+   * home, ...).
+   */
   entities: string[];
+
+  /**
+   * Fire when the state (or `attribute`) equals this value, or any value in
+   * the list. With `operator: ne`, fire when it equals none of them.
+   */
+  state?: string | string[];
+
+  /**
+   * Fire when the numeric state (or `attribute`) meets this threshold, using
+   * `operator` (default `gte`).
+   */
+  threshold?: number;
+
+  /** Compare this attribute instead of the entity state */
+  attribute?: string;
+
+  /**
+   * How `state` (`eq` default, `ne`) or `threshold` (`gte` default, `gt`,
+   * `lt`, `lte`, `eq`) is compared
+   */
+  operator?: ComparisonOperator;
 
   /** Color for both the card border and the room icon (shorthand) */
   color?: string;

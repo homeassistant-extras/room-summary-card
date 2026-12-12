@@ -2,6 +2,7 @@ import {
   getAlarmEntityIds,
   getAlarmEntries,
   getAlarmState,
+  isEntityAlarmed,
   migrateLegacyAlarms,
   NO_ALARM,
   type AlarmEntityStates,
@@ -426,6 +427,198 @@ describe('alarm.ts', () => {
 
       expect(getAlarmState(migrateLegacyAlarms(config), on)).to.deep.equal(
         getAlarmState(config, on),
+      );
+    });
+  });
+
+  describe('isEntityAlarmed', () => {
+    const entities = ['x'];
+    const climate = (hvacAction: string, state = 'heat') =>
+      s('climate', 'office', state, { hvac_action: hvacAction, temp: 21.5 });
+
+    describe('without state or threshold', () => {
+      it('should fire when the entity is active', () => {
+        expect(isEntityAlarmed(s('binary_sensor', 'door', 'on'), { entities }))
+          .to.be.true;
+        expect(isEntityAlarmed(s('binary_sensor', 'door', 'off'), { entities }))
+          .to.be.false;
+      });
+    });
+
+    describe('state', () => {
+      it('should match the state exactly', () => {
+        const config = { entities, state: 'unlocked' };
+
+        expect(isEntityAlarmed(s('lock', 'front', 'unlocked'), config)).to.be
+          .true;
+        expect(isEntityAlarmed(s('lock', 'front', 'locked'), config)).to.be
+          .false;
+      });
+
+      it('should match any state in a list', () => {
+        const config = { entities, state: ['unlocked', 'open'] };
+
+        expect(isEntityAlarmed(s('lock', 'front', 'open'), config)).to.be.true;
+        expect(isEntityAlarmed(s('lock', 'front', 'jammed'), config)).to.be
+          .false;
+      });
+
+      it('should fire on a state that would not count as active', () => {
+        const config = { entities, state: 'triggered' };
+
+        expect(
+          isEntityAlarmed(
+            s('alarm_control_panel', 'home', 'triggered'),
+            config,
+          ),
+        ).to.be.true;
+      });
+
+      it('should compare an attribute instead of the state', () => {
+        const config = {
+          entities,
+          attribute: 'hvac_action',
+          state: 'heating',
+        };
+
+        expect(isEntityAlarmed(climate('heating'), config)).to.be.true;
+        expect(isEntityAlarmed(climate('idle'), config)).to.be.false;
+      });
+
+      it('should not match a missing attribute', () => {
+        expect(
+          isEntityAlarmed(s('climate', 'office', 'heat'), {
+            entities,
+            attribute: 'hvac_action',
+            state: 'heating',
+          }),
+        ).to.be.false;
+      });
+
+      it('should fire when the state equals none of the list with ne', () => {
+        const config = {
+          entities,
+          state: ['locked', 'locking'],
+          operator: 'ne' as const,
+        };
+
+        expect(isEntityAlarmed(s('lock', 'front', 'unlocked'), config)).to.be
+          .true;
+        expect(isEntityAlarmed(s('lock', 'front', 'locking'), config)).to.be
+          .false;
+      });
+
+      it('should not treat unavailable or unknown as a match', () => {
+        const config = { entities, state: 'locked', operator: 'ne' as const };
+
+        expect(isEntityAlarmed(s('lock', 'front', 'unavailable'), config)).to.be
+          .false;
+        expect(isEntityAlarmed(s('lock', 'front', 'unknown'), config)).to.be
+          .false;
+      });
+
+      it('should match unavailable when it is asked for by name', () => {
+        expect(
+          isEntityAlarmed(s('lock', 'front', 'unavailable'), {
+            entities,
+            state: 'unavailable',
+          }),
+        ).to.be.true;
+      });
+
+      it('should compare non-string attributes as text', () => {
+        expect(
+          isEntityAlarmed(s('light', 'x', 'on', { brightness: 255 }), {
+            entities,
+            attribute: 'brightness',
+            state: '255',
+          }),
+        ).to.be.true;
+      });
+    });
+
+    describe('threshold', () => {
+      const co2 = (value: string) => s('sensor', 'co2', value);
+
+      it('should default to greater than or equal', () => {
+        const config = { entities, threshold: 1000 };
+
+        expect(isEntityAlarmed(co2('1000'), config)).to.be.true;
+        expect(isEntityAlarmed(co2('1200.5'), config)).to.be.true;
+        expect(isEntityAlarmed(co2('999'), config)).to.be.false;
+      });
+
+      it('should use the operator', () => {
+        const below = { entities, threshold: 15, operator: 'lt' as const };
+
+        expect(isEntityAlarmed(co2('14.9'), below)).to.be.true;
+        expect(isEntityAlarmed(co2('15'), below)).to.be.false;
+        expect(
+          isEntityAlarmed(co2('15'), { ...below, operator: 'lte' as const }),
+        ).to.be.true;
+        expect(
+          isEntityAlarmed(co2('15'), { ...below, operator: 'gt' as const }),
+        ).to.be.false;
+        expect(
+          isEntityAlarmed(co2('15'), { ...below, operator: 'eq' as const }),
+        ).to.be.true;
+      });
+
+      it('should compare a numeric attribute', () => {
+        expect(
+          isEntityAlarmed(climate('idle'), {
+            entities,
+            attribute: 'temp',
+            threshold: 21,
+          }),
+        ).to.be.true;
+      });
+
+      it('should never match a non-numeric or missing value', () => {
+        const config = { entities, threshold: 0, operator: 'gte' as const };
+
+        expect(isEntityAlarmed(co2('unavailable'), config)).to.be.false;
+        expect(isEntityAlarmed(co2(''), config)).to.be.false;
+        expect(isEntityAlarmed(co2('5'), { ...config, attribute: 'missing' }))
+          .to.be.false;
+      });
+
+      it('should use the threshold when state is also set', () => {
+        expect(
+          isEntityAlarmed(co2('1200'), {
+            entities,
+            threshold: 1000,
+            state: 'nope',
+          }),
+        ).to.be.true;
+      });
+    });
+
+    it('should drive getAlarmState', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [
+          {
+            entities: ['climate.office'],
+            attribute: 'hvac_action',
+            state: 'cooling',
+            color: 'blue',
+          },
+          {
+            entities: ['climate.office'],
+            attribute: 'hvac_action',
+            state: 'heating',
+            color: 'red',
+          },
+        ],
+      };
+      const result = getAlarmState(config, {
+        'climate.office': climate('heating'),
+      });
+
+      expect(result.alarm).to.equal('alarm');
+      expect(result.vars['--alarm-card-border-color']).to.equal(
+        'var(--red-color)',
       );
     });
   });

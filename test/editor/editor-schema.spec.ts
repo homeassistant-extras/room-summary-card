@@ -412,6 +412,7 @@ describe('editor-schema.ts', () => {
       expect(schema().map((field) => field.name)).to.deep.equal([
         'type',
         'entities',
+        'trigger',
         'color',
         'card_border_color',
         'icon_color',
@@ -444,14 +445,36 @@ describe('editor-schema.ts', () => {
       });
     });
 
+    it('should group the optional match fields in a flattened section', () => {
+      const trigger = schema()[2];
+
+      expect(trigger.type).to.equal('expandable');
+      expect(trigger.flatten).to.be.true;
+      expect(trigger.schema.map((f: any) => f.name)).to.deep.equal([
+        'attribute',
+        'state',
+        'threshold',
+        'operator',
+      ]);
+      expect(trigger.schema[1].selector.select).to.include({
+        multiple: true,
+        custom_value: true,
+      });
+      expect(
+        trigger.schema[3].selector.select.options.map(
+          (o: { value: string }) => o.value,
+        ),
+      ).to.deep.equal(['eq', 'ne', 'gt', 'gte', 'lt', 'lte']);
+    });
+
     it('should use color pickers for the three colors', () => {
-      for (const field of schema().slice(2, 5)) {
+      for (const field of schema().slice(3, 6)) {
         expect(field.selector).to.deep.equal({ ui_color: {} });
       }
     });
 
     it('should offer the four disable options', () => {
-      const options = schema()[5];
+      const options = schema()[6];
 
       expect(
         options.selector.select.options.map((o: { value: string }) => o.value),

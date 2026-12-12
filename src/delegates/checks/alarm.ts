@@ -2,7 +2,13 @@ import { getAlarmCssVars } from '@delegates/checks/occupancy';
 import { stateActive } from '@homeassistant-extras/hass/common/entity/state_active';
 import type { HassEntity } from '@homeassistant-extras/hass/ws/types';
 import type { AlarmState, AlarmType } from '@type/alarm';
-import type { AlarmEntry, AlarmPreset, Config } from '@type/config';
+import type {
+  AlarmConfig,
+  AlarmEntry,
+  AlarmPreset,
+  Config,
+} from '@type/config';
+import { meetsStateCondition, meetsThreshold } from '@util/comparison-utils';
 
 /** Entity states keyed by entity_id, e.g. a subscription's `states` map. */
 export type AlarmEntityStates = Record<string, HassEntity | undefined>;
@@ -95,16 +101,65 @@ export const getAlarmEntityIds = (config: Config): string[] => {
   return [...new Set(ids)];
 };
 
+/** States that mean "no reading", never a match unless asked for by name. */
+const NO_READING = new Set(['unavailable', 'unknown']);
+
 /**
- * Checks whether any entity of an alarm is currently active.
+ * Checks whether one entity triggers an alarm.
+ *
+ * - `threshold` set: the numeric state (or `attribute`) meets it, using
+ *   `operator` (default `gte`).
+ * - `state` set: the state (or `attribute`) equals it, or one of the list;
+ *   `operator: ne` inverts that.
+ * - Neither: the entity is active (on, open, home, ...).
+ *
+ * An unavailable or unknown entity only matches a `state` that names it.
+ * @param entity The entity's current state
+ * @param config Alarm configuration
+ * @returns True if the entity triggers the alarm
+ */
+export const isEntityAlarmed = (
+  entity: HassEntity,
+  config: AlarmConfig,
+): boolean => {
+  const { state, threshold, attribute, operator } = config;
+
+  if (threshold === undefined && state === undefined) {
+    return stateActive(entity);
+  }
+
+  const value = attribute ? entity.attributes?.[attribute] : entity.state;
+
+  if (threshold !== undefined) {
+    if (value === undefined || value === null || value === '') return false;
+    const numeric = Number(value);
+    return (
+      Number.isFinite(numeric) &&
+      meetsThreshold(numeric, { threshold, operator: operator ?? 'gte' })
+    );
+  }
+
+  const wanted = (Array.isArray(state) ? state : [state]).map(String);
+  const actual = String(value ?? '');
+  if (!attribute && NO_READING.has(actual) && !wanted.includes(actual)) {
+    return false;
+  }
+
+  return operator === 'ne'
+    ? wanted.every((s) => meetsStateCondition(actual, s, 'ne'))
+    : wanted.some((s) => meetsStateCondition(actual, s, 'eq'));
+};
+
+/**
+ * Checks whether any entity of an alarm currently triggers it.
  * @param states Entity states keyed by entity_id
  * @param entry Alarm entry
- * @returns True if any entity is active, false otherwise
+ * @returns True if any entity triggers the alarm, false otherwise
  */
 const isDetected = (states: AlarmEntityStates, entry: AlarmEntry): boolean =>
   entry.entities?.some((entityId) => {
     const entity = states[entityId];
-    return !!entity && stateActive(entity);
+    return !!entity && isEntityAlarmed(entity, entry);
   }) ?? false;
 
 /**

@@ -1,6 +1,7 @@
 import { ALARM_PRESETS } from '@delegates/checks/alarm';
 import { getAlarmEntrySchema } from '@editor/editor-schema';
 import { computeLabel } from '@editor/utils/compute-label';
+import { ensureArray } from '@homeassistant-extras/hass/common/array/ensure-array';
 import { fireEvent } from '@homeassistant-extras/hass/common/dom/fire_event';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { localize, type LocalizedHaFormSchema } from '@localize/localize';
@@ -44,6 +45,18 @@ const isPreset = (type: unknown): type is AlarmPreset =>
   typeof type === 'string' && Object.hasOwn(ALARM_PRESETS, type);
 
 /**
+ * Turns an alarm entry into ha-form data: a missing type shows as `custom`,
+ * and `state` is always a list for the multi-value state field.
+ * @param alarm The alarm entry
+ * @returns The form data
+ */
+export const toFormData = (alarm: AlarmEntry): Record<string, unknown> => ({
+  ...alarm,
+  type: alarm.type ?? CUSTOM_TYPE,
+  ...(alarm.state === undefined ? {} : { state: ensureArray(alarm.state) }),
+});
+
+/**
  * Turns an ha-form value back into an alarm entry: drops the `custom` type
  * placeholder and any cleared (empty) fields, but always keeps `entities`.
  * @param value The form value
@@ -55,7 +68,11 @@ export const toAlarmEntry = (value: Record<string, unknown>): AlarmEntry => {
     if (key === 'type' && field === CUSTOM_TYPE) continue;
     if (field === undefined || field === null || field === '') continue;
     if (Array.isArray(field) && !field.length && key !== 'entities') continue;
-    entry[key] = field;
+    // One state reads better in YAML as a plain value than a one-item list.
+    entry[key] =
+      key === 'state' && Array.isArray(field) && field.length === 1
+        ? field[0]
+        : field;
   }
   return { ...entry, entities: (value.entities as string[]) ?? [] };
 };
@@ -202,7 +219,7 @@ export class RoomSummaryAlarmsRowEditor extends LitElement {
                   <div class="alarm-content">
                     <ha-form
                       .hass=${hass}
-                      .data=${{ ...alarm, type: alarm.type ?? CUSTOM_TYPE }}
+                      .data=${toFormData(alarm)}
                       .schema=${this._schema(hass)}
                       .computeLabel=${(schema: LocalizedHaFormSchema) =>
                         computeLabel(schema, hass)}

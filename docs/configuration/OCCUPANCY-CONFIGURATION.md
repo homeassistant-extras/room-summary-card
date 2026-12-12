@@ -9,6 +9,7 @@ Alarms change the card border and room icon color when a sensor turns on: someon
 - **Any entity**: motion, occupancy, doors, windows, smoke, gas, leaks, device trackers, input booleans. An alarm is on when any of its entities is active.
 - **Presets**: `type: smoke` (and others) gives an entry a default color.
 - **Custom alarms**: leave `type` off and pick a `color`.
+- **Match a state or value**: fire on `heating`, `unlocked`, `triggered`, or a number over a threshold, not just "on".
 - **Priority = list order**: when several alarms are on, the first one in the list wins.
 
 > Upgrading? The old root-level `occupancy`, `smoke`, `gas` and `water` keys still work. See [Migrating from the old keys](#migrating-from-the-old-keys).
@@ -88,18 +89,91 @@ alarms:
 
 With motion, door and smoke all on, this card is red. Turn smoke off and it goes amber; close the door and it goes green.
 
+## Match a State or Value
+
+By default an alarm fires when an entity is active (on, open, home, ...). Set `state` or `threshold` to fire on something else.
+
+### A specific state
+
+```yaml
+alarms:
+  - entities:
+      - alarm_control_panel.home
+    state: triggered
+    color: red
+  - type: opening
+    entities:
+      - lock.front_door
+    state: # any one of these
+      - unlocked
+      - open
+```
+
+With `operator: ne`, the alarm fires when the state is **none** of the listed values:
+
+```yaml
+alarms:
+  - entities:
+      - lock.front_door
+    state: locked
+    operator: ne # unlocked, open, jammed, ... all fire
+```
+
+An `unavailable` or `unknown` entity never fires, unless you list that state yourself.
+
+### An attribute
+
+Add `attribute` to compare an attribute instead of the state. Red while heating, blue while cooling:
+
+```yaml
+alarms:
+  - entities:
+      - climate.office
+    attribute: hvac_action
+    state: heating
+    color: red
+  - entities:
+      - climate.office
+    attribute: hvac_action
+    state: cooling
+    color: blue
+```
+
+### A number
+
+`threshold` compares a numeric state (or `attribute`). The default operator is `gte` (≥):
+
+```yaml
+alarms:
+  - entities:
+      - sensor.office_co2
+    threshold: 1000 # CO₂ at or above 1000 ppm
+    color: orange
+  - entities:
+      - sensor.freezer_temperature
+    threshold: -10
+    operator: gt # warmer than -10°
+    color: blue
+```
+
+Operators: `eq` (=), `ne` (≠), `gt` (>), `gte` (≥), `lt` (<), `lte` (≤). If both `state` and `threshold` are set, `threshold` is used.
+
 ## Configuration Options
 
 Each entry in `alarms` takes:
 
-| Option              | Type   | Default            | Description                                                   |
-| ------------------- | ------ | ------------------ | ------------------------------------------------------------- |
-| `entities`          | array  | **Required**       | Entities that trigger the alarm when any of them is on        |
-| `type`              | string | none               | Preset: `smoke`, `gas`, `water`, `occupancy`, `opening`       |
-| `color`             | string | the preset's color | Border and icon color together                                |
-| `card_border_color` | string | `color`            | Border color only; overrides `color`                          |
-| `icon_color`        | string | `color`            | Room icon color only; overrides `color`                       |
-| `options`           | array  | `[]`               | Effects to turn off (see [Disable effects](#disable-effects)) |
+| Option              | Type           | Default            | Description                                                              |
+| ------------------- | -------------- | ------------------ | ------------------------------------------------------------------------ |
+| `entities`          | array          | **Required**       | Entities that trigger the alarm when any of them is on                   |
+| `type`              | string         | none               | Preset: `smoke`, `gas`, `water`, `occupancy`, `opening`                  |
+| `color`             | string         | the preset's color | Border and icon color together                                           |
+| `card_border_color` | string         | `color`            | Border color only; overrides `color`                                     |
+| `icon_color`        | string         | `color`            | Room icon color only; overrides `color`                                  |
+| `options`           | array          | `[]`               | Effects to turn off (see [Disable effects](#disable-effects))            |
+| `state`             | string or list | none               | Fire when the state (or `attribute`) is this value or one of the list    |
+| `threshold`         | number         | none               | Fire when the numeric state (or `attribute`) meets this threshold        |
+| `attribute`         | string         | none               | Compare this attribute instead of the state                              |
+| `operator`          | string         | `eq` / `gte`       | `eq` or `ne` for `state`; `gt`, `gte`, `lt`, `lte`, `eq` for `threshold` |
 
 Colors can be any CSS color (`'#FF5722'`, `rgb(...)`) or a Home Assistant color name (`red`, `teal`, `deep-purple`, `accent`), which becomes `var(--<name>-color)`.
 

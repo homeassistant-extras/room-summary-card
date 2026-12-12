@@ -513,6 +513,62 @@ export const getAlarmEntrySchema = (
     selector: { entity: { multiple: true } },
   },
   {
+    name: 'trigger',
+    label: 'editor.alarm.trigger',
+    type: 'expandable' as const,
+    flatten: true,
+    icon: 'mdi:filter-cog-outline',
+    schema: [
+      {
+        name: 'attribute',
+        label: 'editor.alarm.attribute',
+        required: false,
+        selector: { text: {} },
+      },
+      {
+        name: 'state',
+        label: 'editor.alarm.state',
+        required: false,
+        selector: {
+          select: {
+            multiple: true,
+            custom_value: true,
+            options: [],
+          },
+        },
+      },
+      {
+        name: 'threshold',
+        label: 'editor.alarm.threshold',
+        required: false,
+        selector: { number: { mode: 'box' as const, step: 'any' } },
+      },
+      {
+        name: 'operator',
+        label: 'editor.alarm.operator',
+        required: false,
+        selector: {
+          select: {
+            mode: 'dropdown' as const,
+            options: (
+              [
+                ['eq', 'equal'],
+                ['ne', 'not_equal'],
+                ['gt', 'greater_than'],
+                ['gte', 'greater_than_or_equal'],
+                ['lt', 'less_than'],
+                ['lte', 'less_than_or_equal'],
+              ] as const
+            ).map(([value, key]) => ({
+              value,
+              label: localize(hass, `editor.threshold.operator.${key}`),
+            })),
+          },
+        },
+      },
+    ],
+  },
+  {
     name: 'color',
     label: 'editor.alarm.color',
     required: false,
