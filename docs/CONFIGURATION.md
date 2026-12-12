@@ -16,7 +16,7 @@ Some of these go to their own documents - so use this ToC as a guide.
 - [Entity Color Configuration](configuration/ENTITY-COLOR-CONFIGURATION.md)
 - [Sensor Configuration](configuration/SENSOR-CONFIGURATION.md)
 - [Threshold Configuration](configuration/THRESHOLD-CONFIGURATION.md)
-- [Occupancy Configuration](configuration/OCCUPANCY-CONFIGURATION.md)
+- [Alarm Configuration](configuration/OCCUPANCY-CONFIGURATION.md)
 - [Multi-Light Background Configuration](configuration/MULTI-LIGHT-BACKGROUND.md)
 - [Slider Configuration](configuration/SLIDER-CONFIGURATION.md)
 - [Action Configuration](configuration/ACTION-CONFIGURATION.md)
@@ -56,7 +56,7 @@ See [default entities](#default-entities)
 | lights              | array            | auto-discovered                        | Array of light entities for multi-light background                                                                 |
 | actions             | object           | none                                   | Tap/hold/double-tap for the **info** area (and the card body when the icon is hidden)                              |
 | background          | object           | See below                              | Background image configuration                                                                                     |
-| occupancy           | object           | See below                              | Occupancy detection configuration                                                                                  |
+| alarms              | array            | See below                              | Border and icon alerts for motion, doors, smoke, leaks, etc.                                                       |
 | features            | list             | See below                              | Optional flags to toggle different features                                                                        |
 | sensor_layout       | string           | `default`                              | Layout for sensor display: `default`, `stacked`, or `bottom`                                                       |
 | sensor_classes      | array            | See below                              | Device classes to aggregate and display. Most classes are averaged; power, energy, and similar classes are totaled |
@@ -239,42 +239,36 @@ problem:
 
 See [Problem Entity Detection](advanced/PROBLEM-ENTITY-DETECTION.md) for more details.
 
-## Alarm Detection (Occupancy, Smoke, Gas & Water)
+## Alarms
 
-The card supports alarm detection using motion, occupancy, presence, smoke, gas, or moisture sensors to provide visual feedback when rooms are occupied or when alarms are detected:
+Alarms color the card border and room icon when an entity turns on. List them under `alarms:`; the first active entry wins.
 
 ```yaml
 type: custom:room-summary-card
 area: living_room
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion
-    - binary_sensor.living_room_occupancy
-  card_border_color: '#4CAF50' # Green border when occupied
-  icon_color: '#FF9800' # Orange icon background when occupied
-smoke:
-  entities:
-    - binary_sensor.living_room_smoke_detector
-  card_border_color: '#F44336' # Red border when smoke detected
-  icon_color: '#FF1744' # Red icon background when smoke detected
-gas:
-  entities:
-    - binary_sensor.living_room_gas_detector
-  card_border_color: '#FF9800' # Orange border when gas detected
-  icon_color: '#FF5722' # Orange icon background when gas detected
-water:
-  entities:
-    - binary_sensor.living_room_water_leak
-  card_border_color: '#2196F3' # Blue border when water detected
-  icon_color: '#03A9F4' # Blue icon background when water detected
+alarms:
+  - type: smoke # red
+    entities:
+      - binary_sensor.living_room_smoke_detector
+  - type: opening # amber
+    entities:
+      - binary_sensor.patio_door
+  - entities: # custom alarm, any entity
+      - input_boolean.movie_mode
+    color: purple
+  - type: occupancy # green
+    entities:
+      - binary_sensor.living_room_motion
 ```
 
 **Features:**
 
-- Visual indicators (card borders, icon colors) when alarms are detected
-- Support for multiple sensor types (motion, occupancy, presence for occupancy; smoke for smoke detection; gas for gas detection; moisture for water detection)
-- Customizable styling options
-- **Priority system**: Smoke > Gas > Water > Occupancy (higher priority alarms suppress lower priority ones and use different colors)
+- Presets with default colors: `smoke`, `gas`, `water`, `occupancy`, `opening`
+- Custom alarms for any entity: leave out `type` and set `color`
+- Priority follows list order
+- Per-alarm colors and options to turn off the border, icon color or animations
+
+The old `occupancy`, `smoke`, `gas` and `water` keys still work but are deprecated.
 
 See [Alarm Configuration](configuration/OCCUPANCY-CONFIGURATION.md) for complete documentation and examples.
 

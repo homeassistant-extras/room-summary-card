@@ -476,10 +476,11 @@ features:
   - slider
 slider_style: shadow-trail
 entity: light.living_room_main
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion
-  card_border_color: '#4CAF50'
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.living_room_motion
+    card_border_color: '#4CAF50'
 ```
 
 ## Entity Selection

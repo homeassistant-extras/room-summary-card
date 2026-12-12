@@ -305,12 +305,13 @@ entities:
 ```yaml
 type: custom:room-summary-card
 area: living_room
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion
-    - binary_sensor.living_room_occupancy
-  card_border_color: '#4CAF50' # Green border when occupied
-  icon_color: '#FF9800' # Orange icon background when occupied
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.living_room_motion
+      - binary_sensor.living_room_occupancy
+    card_border_color: '#4CAF50' # Green border when occupied
+    icon_color: '#FF9800' # Orange icon background when occupied
 ```
 
 ### Smoke Detection
@@ -318,46 +319,57 @@ occupancy:
 ```yaml
 type: custom:room-summary-card
 area: kitchen
-smoke:
-  entities:
-    - binary_sensor.kitchen_smoke_detector
-    - binary_sensor.kitchen_smoke_alarm
-  card_border_color: '#F44336' # Red border when smoke detected
-  icon_color: '#FF1744' # Red icon background when smoke detected
+alarms:
+  - type: smoke
+    entities:
+      - binary_sensor.kitchen_smoke_detector
+      - binary_sensor.kitchen_smoke_alarm
 ```
 
-### Combined Occupancy and Smoke Detection
+### Door Open
 
 ```yaml
 type: custom:room-summary-card
-area: bedroom
-occupancy:
-  entities:
-    - binary_sensor.bedroom_motion
-  card_border_color: '#4CAF50' # Green when occupied
-  icon_color: '#8BC34A'
-smoke:
-  entities:
-    - binary_sensor.bedroom_smoke_detector
-  card_border_color: '#F44336' # Red when smoke detected (takes priority)
-  icon_color: '#FF1744'
+area: shed
+alarms:
+  - type: opening # amber border and icon
+    entities:
+      - binary_sensor.shed_door
 ```
 
-**Note**: When smoke is detected, it takes priority over occupancy detection. The smoke colors and styles will be used, and occupancy indicators will be suppressed.
+### Smoke, Door and Occupancy Together
+
+```yaml
+type: custom:room-summary-card
+area: office
+alarms:
+  - type: smoke # first, so it wins over the others
+    entities:
+      - binary_sensor.office_smoke_detector
+  - type: opening
+    entities:
+      - binary_sensor.office_door
+  - type: occupancy
+    entities:
+      - binary_sensor.office_motion
+```
+
+**Note**: Only the first active alarm in the list shows. Here smoke wins over an open door, and an open door wins over motion.
 
 ### Advanced Occupancy with Multiple Sensors
 
 ```yaml
 type: custom:room-summary-card
 area: master_bedroom
-occupancy:
-  entities:
-    - binary_sensor.master_bedroom_motion
-    - binary_sensor.master_bedroom_presence
-    - device_tracker.phone_john
-    - device_tracker.phone_jane
-  card_border_color: '#E91E63' # Pink border
-  icon_color: '#9C27B0' # Purple icon background
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.master_bedroom_motion
+      - binary_sensor.master_bedroom_presence
+      - device_tracker.phone_john
+      - device_tracker.phone_jane
+    card_border_color: '#E91E63' # Pink border
+    icon_color: '#9C27B0' # Purple icon background
 background:
   image: /local/images/bedroom.jpg
   opacity: 25
@@ -368,12 +380,13 @@ background:
 ```yaml
 type: custom:room-summary-card
 area: home_office
-occupancy:
-  entities:
-    - binary_sensor.office_motion
-    - binary_sensor.office_occupancy
-  card_border_color: '#2196F3' # Blue border
-  icon_color: '#03A9F4' # Light blue icon
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.office_motion
+      - binary_sensor.office_occupancy
+    card_border_color: '#2196F3' # Blue border
+    icon_color: '#03A9F4' # Light blue icon
 styles:
   card:
     border-radius: 12px
@@ -388,13 +401,14 @@ styles:
 ```yaml
 type: custom:room-summary-card
 area: bathroom
-occupancy:
-  entities:
-    - binary_sensor.bathroom_motion
-  options:
-    - disabled_card_styles # Disable border changes
-    - disabled_card_styles_animation # Disable border animation
-  icon_color: '#FF5722' # Only change icon color
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.bathroom_motion
+    options:
+      - disabled_card_styles # Disable border changes
+      - disabled_card_styles_animation # Disable border animation
+    icon_color: '#FF5722' # Only change icon color
 ```
 
 ### Full Configuration Example
@@ -423,12 +437,13 @@ sensor_layout: bottom
 background:
   image: /local/images/living-room.jpg
   opacity: 25
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion
-    - binary_sensor.living_room_occupancy
-  card_border_color: '#4CAF50'
-  icon_color: '#8BC34A'
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.living_room_motion
+      - binary_sensor.living_room_occupancy
+    card_border_color: '#4CAF50'
+    icon_color: '#8BC34A'
 thresholds:
   temperature:
     - entity_id: sensor.specific_temp_sensor # Check specific sensor
@@ -673,10 +688,11 @@ lights:
 background:
   image: /local/images/living-room.jpg
   opacity: 30
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion
-  card_border_color: '#4CAF50'
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.living_room_motion
+    card_border_color: '#4CAF50'
 ```
 
 ### Office with Auto-Discovery

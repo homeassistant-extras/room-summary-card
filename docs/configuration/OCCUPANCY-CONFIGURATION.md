@@ -1,453 +1,318 @@
-# Alarm Configuration (Occupancy, Smoke, Gas & Water Detection)
+# Alarm Configuration
 
-The Room Summary Card supports alarm detection to provide visual feedback when rooms are occupied, when smoke is detected, when gas is detected, or when water is detected. This feature uses motion, occupancy, presence, smoke, gas, or moisture sensors to dynamically change the card's appearance based on room status.
+Alarms change the card border and room icon color when a sensor turns on: someone is in the room, a door is open, smoke is detected, and so on. List them under `alarms:`. Each entry watches one or more entities and has its own colors.
 
 ![Occupancy](../assets/occupancy.webp)
 
 ## Overview
 
-Alarm detection allows you to:
+- **Any entity**: motion, occupancy, doors, windows, smoke, gas, leaks, device trackers, input booleans. An alarm is on when any of its entities is active.
+- **Presets**: `type: smoke` (and others) gives an entry a default color.
+- **Custom alarms**: leave `type` off and pick a `color`.
+- **Priority = list order**: when several alarms are on, the first one in the list wins.
 
-- **Visual Indicators**: Change card borders and room icon colors when alarms are detected
-- **Multiple Sensors**: Combine multiple sensors for reliable detection
-- **Customizable Styling**: Control which visual effects are applied
-- **Priority System**: Smoke > Gas > Water > Occupancy (higher priority alarms suppress lower priority ones)
+> Upgrading? The old root-level `occupancy`, `smoke`, `gas` and `water` keys still work. See [Migrating from the old keys](#migrating-from-the-old-keys).
 
 ## Basic Configuration
-
-### Simple Occupancy Detection
 
 ```yaml
 type: custom:room-summary-card
 area: living_room
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion
-    - binary_sensor.living_room_occupancy
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.living_room_motion
+      - binary_sensor.living_room_occupancy
 ```
 
-This configuration will:
+When either sensor turns on, the card gets a pulsing green border and the room icon turns green.
 
-- Monitor the specified sensors for occupancy
-- Apply default visual indicators when any sensor detects occupancy
-- Use theme-appropriate colors for the indicators (default: green/success color)
+## Presets
 
-### Simple Smoke Detection
+| `type`      | Default color               | Typical sensors                       |
+| ----------- | --------------------------- | ------------------------------------- |
+| `smoke`     | theme error color (red)     | smoke detectors                       |
+| `gas`       | orange `#FF9800`            | gas / CO detectors                    |
+| `water`     | blue `#2196F3`              | leak / moisture sensors               |
+| `occupancy` | theme success color (green) | motion, occupancy, presence, trackers |
+| `opening`   | amber `#FFC107`             | doors, windows, garage doors          |
+| _(none)_    | theme primary color         | anything else                         |
 
-```yaml
-type: custom:room-summary-card
-area: kitchen
-smoke:
-  entities:
-    - binary_sensor.kitchen_smoke_detector
-    - binary_sensor.kitchen_smoke_alarm
-```
+The preset only sets the default color and the card's `alarm` attribute (see [Styling with card-mod](#styling-with-card-mod)). It does not filter entities, so any entity works with any preset.
 
-This configuration will:
+## Custom Alarms
 
-- Monitor the specified smoke detectors
-- Apply visual indicators when smoke is detected
-- Use error color by default (typically red)
-- **Take priority over all other alarms** - if smoke is detected, all other alarm indicators are suppressed
-
-### Simple Gas Detection
-
-```yaml
-type: custom:room-summary-card
-area: basement
-gas:
-  entities:
-    - binary_sensor.basement_gas_detector
-    - binary_sensor.basement_gas_alarm
-```
-
-This configuration will:
-
-- Monitor the specified gas sensors
-- Apply visual indicators when gas is detected
-- Use orange color by default (`#FF9800`)
-- **Take priority over water and occupancy** - if gas is detected, water and occupancy indicators are suppressed
-
-### Simple Water Detection
-
-```yaml
-type: custom:room-summary-card
-area: bathroom
-water:
-  entities:
-    - binary_sensor.bathroom_water_leak
-    - binary_sensor.bathroom_moisture_sensor
-```
-
-This configuration will:
-
-- Monitor the specified water sensors
-- Apply visual indicators when water is detected
-- Use blue color by default (`#2196F3`)
-- **Take priority over occupancy** - if water is detected, occupancy indicators are suppressed
-
-### Combined Occupancy and Smoke Detection
-
-```yaml
-type: custom:room-summary-card
-area: bedroom
-occupancy:
-  entities:
-    - binary_sensor.bedroom_motion
-    - binary_sensor.bedroom_presence
-  card_border_color: '#4CAF50' # Green border when occupied
-  icon_color: '#FF9800' # Orange icon background when occupied
-smoke:
-  entities:
-    - binary_sensor.bedroom_smoke_detector
-  card_border_color: '#F44336' # Red border when smoke detected
-  icon_color: '#FF1744' # Red icon background when smoke detected
-```
-
-**Important**: When multiple alarms are configured, the priority system applies: Smoke > Gas > Water > Occupancy. Higher priority alarms suppress lower priority ones.
-
-### With Custom Colors
-
-```yaml
-type: custom:room-summary-card
-area: bedroom
-occupancy:
-  entities:
-    - binary_sensor.bedroom_motion
-    - binary_sensor.bedroom_presence
-  card_border_color: '#4CAF50' # Green border when occupied
-  icon_color: '#FF9800' # Orange icon background when occupied
-```
-
-## Configuration Options
-
-Both `occupancy` and `smoke` configurations use the same options:
-
-| Option              | Type   | Default (Occupancy) | Default (Smoke)   | Description                                                                           |
-| ------------------- | ------ | ------------------- | ----------------- | ------------------------------------------------------------------------------------- |
-| `entities`          | array  | **Required**        | **Required**      | Array of sensor entity IDs (motion/occupancy/presence for occupancy, smoke for smoke) |
-| `card_border_color` | string | Theme success color | Theme error color | Color for card border when alarm is triggered                                         |
-| `icon_color`        | string | Theme success color | Theme error color | Color for room icon background when alarm is triggered                                |
-| `options`           | array  | `[]`                | `[]`              | Array of features to disable (see below)                                              |
-
-**Note**: Smoke detection uses error color (typically red) by default, while occupancy uses success color (typically green) by default.
-
-## Visual Effects
-
-### Card Border Styling
-
-When occupancy is detected, the card border changes to indicate the room is occupied:
-
-```yaml
-type: custom:room-summary-card
-area: kitchen
-occupancy:
-  entities:
-    - binary_sensor.kitchen_motion
-  card_border_color: '#2196F3' # Blue border
-```
-
-**Default Behavior**: Uses your theme's success color (typically green)
-
-### Room Icon Styling
-
-The room icon background changes color when occupied:
+Leave out `type` and set a `color`:
 
 ```yaml
 type: custom:room-summary-card
 area: office
-occupancy:
-  entities:
-    - binary_sensor.office_occupancy
-  icon_color: '#FF5722' # Orange icon background
+alarms:
+  - entities:
+      - binary_sensor.office_door
+      - binary_sensor.office_window
+    color: orange
 ```
 
-## Disable Specific Features
+## Doors and Windows
 
-Use the `options` array to disable specific visual effects:
+Use the `opening` preset, or a custom entry if you want your own color:
 
 ```yaml
 type: custom:room-summary-card
-area: bedroom
-occupancy:
-  entities:
-    - binary_sensor.bedroom_motion
-  options:
-    - disabled_card_styles # Disable card border changes
-    - disable_icon_styles # Disable icon background changes
-    - disabled_card_styles_animation # Disable card border animation
-    - disable_icon_animation # Disable icon animation
+area: shed
+alarms:
+  - type: opening
+    entities:
+      - binary_sensor.shed_door
 ```
 
-### Available Options
+## Priority
 
-| Option                           | Description                                |
-| -------------------------------- | ------------------------------------------ |
-| `disabled_card_styles`           | Disable card border color changes          |
-| `disabled_card_styles_animation` | Disable card border pulsing animation      |
-| `disable_icon_styles`            | Disable room icon background color changes |
-| `disable_icon_animation`         | Disable room icon animation                |
-
-## Advanced Examples
-
-### Multiple Sensor Types
-
-Combine different types of occupancy sensors for reliable detection:
+Only one alarm shows at a time: the first entry in the list with an active entity. Put the most important alarm first.
 
 ```yaml
 type: custom:room-summary-card
-area: living_room
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion # Motion sensor
-    - binary_sensor.living_room_occupancy # Occupancy sensor
-    - binary_sensor.living_room_presence # Presence sensor
-    - device_tracker.living_room_phone # Phone location
-  card_border_color: '#4CAF50'
-  icon_color: '#8BC34A'
+area: office
+alarms:
+  - type: smoke # red, wins over everything below
+    entities:
+      - binary_sensor.office_smoke
+  - type: opening # amber when the door is open
+    entities:
+      - binary_sensor.office_door
+  - type: occupancy # green when someone is in the room
+    entities:
+      - binary_sensor.office_motion
 ```
 
-### Smoke Detection with Custom Colors
+With motion, door and smoke all on, this card is red. Turn smoke off and it goes amber; close the door and it goes green.
 
-Configure smoke detection with custom colors:
+## Configuration Options
+
+Each entry in `alarms` takes:
+
+| Option              | Type   | Default            | Description                                                   |
+| ------------------- | ------ | ------------------ | ------------------------------------------------------------- |
+| `entities`          | array  | **Required**       | Entities that trigger the alarm when any of them is on        |
+| `type`              | string | none               | Preset: `smoke`, `gas`, `water`, `occupancy`, `opening`       |
+| `color`             | string | the preset's color | Border and icon color together                                |
+| `card_border_color` | string | `color`            | Border color only; overrides `color`                          |
+| `icon_color`        | string | `color`            | Room icon color only; overrides `color`                       |
+| `options`           | array  | `[]`               | Effects to turn off (see [Disable effects](#disable-effects)) |
+
+Colors can be any CSS color (`'#FF5722'`, `rgb(...)`) or a Home Assistant color name (`red`, `teal`, `deep-purple`, `accent`), which becomes `var(--<name>-color)`.
+
+### Color resolution
+
+For the border: `card_border_color`, then `color`, then the preset's color. The icon works the same with `icon_color`.
 
 ```yaml
-type: custom:room-summary-card
-area: kitchen
-smoke:
-  entities:
-    - binary_sensor.kitchen_smoke_detector
-    - binary_sensor.kitchen_smoke_alarm
-  card_border_color: '#FF5722' # Deep orange border
-  icon_color: '#F44336' # Red icon background
+alarms:
+  - type: opening
+    entities:
+      - binary_sensor.office_door
+    color: pink # icon is pink
+    card_border_color: '#00E676' # border is green
 ```
 
-### Combined Occupancy and Smoke
-
-Use both occupancy and smoke detection together:
+## Disable Effects
 
 ```yaml
-type: custom:room-summary-card
-area: bedroom
-occupancy:
-  entities:
-    - binary_sensor.bedroom_motion
-  card_border_color: '#4CAF50' # Green when occupied
-  icon_color: '#8BC34A'
-smoke:
-  entities:
-    - binary_sensor.bedroom_smoke_detector
-  card_border_color: '#F44336' # Red when smoke detected (takes priority)
-  icon_color: '#FF1744'
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.bedroom_motion
+    options:
+      - disabled_card_styles # no border
+      - disabled_card_styles_animation # border, but no pulse
+      - disable_icon_styles # no icon color
+      - disable_icon_animation # icon color, but no breathing
 ```
 
-**Priority**: When smoke is detected, it takes priority over occupancy. The smoke colors and styles will be used, and occupancy indicators will be suppressed.
+| Option                           | Effect                              |
+| -------------------------------- | ----------------------------------- |
+| `disabled_card_styles`           | No card border                      |
+| `disabled_card_styles_animation` | Card border without the pulse       |
+| `disable_icon_styles`            | No room icon color                  |
+| `disable_icon_animation`         | Room icon color without the breathe |
 
-### Combined All Alarms
+### Icon only
 
-Use all alarm types together:
+```yaml
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.bathroom_motion
+    icon_color: '#FF9800'
+    options:
+      - disabled_card_styles
+```
+
+### Border only
+
+```yaml
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.study_motion
+    card_border_color: '#2196F3'
+    options:
+      - disable_icon_styles
+```
+
+## Examples
+
+### Every preset on one card
 
 ```yaml
 type: custom:room-summary-card
 area: basement
-occupancy:
-  entities:
-    - binary_sensor.basement_motion
-  card_border_color: '#4CAF50' # Green when occupied
-smoke:
-  entities:
-    - binary_sensor.basement_smoke_detector
-  card_border_color: '#F44336' # Red when smoke detected (highest priority)
-gas:
-  entities:
-    - binary_sensor.basement_gas_detector
-  card_border_color: '#FF9800' # Orange when gas detected (second priority)
-water:
-  entities:
-    - binary_sensor.basement_water_leak
-  card_border_color: '#2196F3' # Blue when water detected (third priority)
+alarms:
+  - type: smoke
+    entities:
+      - binary_sensor.basement_smoke
+  - type: gas
+    entities:
+      - binary_sensor.basement_gas
+  - type: water
+    entities:
+      - binary_sensor.basement_leak
+  - type: opening
+    entities:
+      - binary_sensor.basement_door
+  - type: occupancy
+    entities:
+      - binary_sensor.basement_motion
 ```
 
-**Priority**: Smoke > Gas > Water > Occupancy. Higher priority alarms suppress lower priority ones.
-
-### Minimal Visual Feedback
-
-Only change the icon color without border effects:
-
-```yaml
-type: custom:room-summary-card
-area: bathroom
-occupancy:
-  entities:
-    - binary_sensor.bathroom_motion
-  options:
-    - disabled_card_styles
-    - disabled_card_styles_animation
-    - disable_icon_animation
-  icon_color: '#FF9800'
-```
-
-### Border Only
-
-Use only the card border effect without icon changes:
-
-```yaml
-type: custom:room-summary-card
-area: study
-occupancy:
-  entities:
-    - binary_sensor.study_motion
-  options:
-    - disable_icon_styles
-    - disable_icon_animation
-  card_border_color: '#2196F3'
-```
-
-### Complete Custom Styling
-
-Combine occupancy detection with custom styles:
-
-```yaml
-type: custom:room-summary-card
-area: master_bedroom
-occupancy:
-  entities:
-    - binary_sensor.master_bedroom_motion
-    - binary_sensor.master_bedroom_presence
-  card_border_color: '#E91E63'
-  icon_color: '#9C27B0'
-styles:
-  card:
-    border-radius: 15px
-    transition: all 0.3s ease
-  title:
-    font-weight: bold
-```
-
-## Supported Sensor Types
-
-### Occupancy Detection
-
-The occupancy detection works with any binary sensor that has one of these device classes:
-
-- **`motion`**: Motion sensors (e.g., `binary_sensor.living_room_motion`)
-- **`occupancy`**: Occupancy sensors (e.g., `binary_sensor.bedroom_occupancy`)
-- **`presence`**: Presence sensors (e.g., `binary_sensor.office_presence`)
-
-### Smoke Detection
-
-The smoke detection works with binary sensors that have the `smoke` device class:
-
-- **`smoke`**: Smoke detectors (e.g., `binary_sensor.kitchen_smoke_detector`)
-
-### Gas Detection
-
-The gas detection works with binary sensors that have the `gas` device class:
-
-- **`gas`**: Gas sensors (e.g., `binary_sensor.basement_gas_detector`)
-
-### Water Detection
-
-The water detection works with binary sensors that have the `moisture` device class:
-
-- **`moisture`**: Water/moisture sensors (e.g., `binary_sensor.bathroom_water_leak`)
-
-### Device Tracker Integration
-
-You can also use device trackers for presence detection:
+### Presence from phones
 
 ```yaml
 type: custom:room-summary-card
 area: home_office
-occupancy:
-  entities:
-    - device_tracker.phone_john
-    - device_tracker.phone_jane
-    - binary_sensor.office_motion
+alarms:
+  - type: occupancy
+    entities:
+      - device_tracker.phone_john
+      - device_tracker.phone_jane
+      - binary_sensor.office_motion
 ```
 
-## Troubleshooting
-
-### No Visual Changes
-
-1. **Check Sensor States**: Ensure your sensors are actually changing state when motion/occupancy is detected
-2. **Verify Entity IDs**: Double-check that all entity IDs are correct and exist in your Home Assistant instance
-3. **Theme Compatibility**: Some themes may override occupancy styling - try disabling theme-specific options
-
-### Unwanted Visual Effects
-
-Use the `options` array to disable specific effects:
-
-```yaml
-occupancy:
-  entities:
-    - binary_sensor.room_motion
-  options:
-    - disabled_card_styles # Disable border changes
-    - disable_icon_styles # Disable icon changes
-```
-
-### Performance Considerations
-
-- **Multiple Sensors**: Using many sensors may impact performance slightly
-- **Frequent Updates**: Sensors that update very frequently may cause excessive re-renders
-
-## Integration with Other Features
-
-### With Background Images
+### Two custom alarms
 
 ```yaml
 type: custom:room-summary-card
 area: living_room
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion
-  card_border_color: '#4CAF50'
-background:
-  image: /local/images/living-room.jpg
-  opacity: 30
+alarms:
+  - entities:
+      - input_boolean.movie_mode
+    color: purple
+  - entities:
+      - binary_sensor.patio_door
+    color: teal
 ```
 
-### With Custom Thresholds
-
-```yaml
-type: custom:room-summary-card
-area: kitchen
-occupancy:
-  entities:
-    - binary_sensor.kitchen_motion
-thresholds:
-  temperature:
-    - value: 75
-  humidity:
-    - value: 60
-```
-
-### With Feature Flags
+### With other features
 
 ```yaml
 type: custom:room-summary-card
 area: bedroom
-occupancy:
-  entities:
-    - binary_sensor.bedroom_motion
-  icon_color: '#FF9800'
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.bedroom_motion
+    icon_color: '#FF9800'
+background:
+  image: /local/images/bedroom.jpg
+  opacity: 30
 features:
   - hide_area_stats
-  - hide_sensor_labels # Show sensor icons only for minimal display
-sensor_layout: bottom
 ```
 
-## Best Practices
+## Styling with card-mod
 
-1. **Use Multiple Sensors**: Combine different sensor types for more reliable detection
-2. **Choose Appropriate Colors**: Use colors that complement your theme and are easily distinguishable
-3. **Test Sensor Reliability**: Ensure your sensors provide accurate occupancy detection
-4. **Theme Compatibility**: Test with your specific theme to ensure visual effects work as expected
+While an alarm is on, the card has an `alarm` attribute and these CSS variables:
+
+| Attribute value | Set by                            |
+| --------------- | --------------------------------- |
+| `smoke`         | `type: smoke`                     |
+| `gas`           | `type: gas`                       |
+| `water`         | `type: water`                     |
+| `occupied`      | `type: occupancy`                 |
+| `opening`       | `type: opening`                   |
+| `alarm`         | an entry without a (known) `type` |
+
+| Variable                    | Value                                            |
+| --------------------------- | ------------------------------------------------ |
+| `--alarm-card-border`       | e.g. `3px solid var(--success-color)`            |
+| `--alarm-card-border-color` | the border color                                 |
+| `--alarm-card-animation`    | `alarm-pulse 2s ease-in-out infinite alternate`  |
+| `--alarm-icon-color`        | the icon color                                   |
+| `--alarm-icon-animation`    | `icon-breathe 3s ease-in-out infinite alternate` |
+
+```yaml
+card_mod:
+  style: |
+    :host([alarm='opening']) ha-card {
+      border-style: dashed;
+    }
+```
+
+> Earlier versions named these variables per type (`--occupancy-card-border`, `--smoke-icon-color`, ...) with per-type keyframes (`occupancy-pulse`, ...). Rename any card-mod or theme overrides to the `--alarm-*` names and `alarm-pulse`.
+
+## Migrating from the old keys
+
+The root-level `occupancy`, `smoke`, `gas` and `water` keys are deprecated but still work. Each becomes an `alarms` entry with the matching `type`, added **after** your `alarms` list in the old order (smoke, gas, water, occupancy).
+
+```yaml
+# Before
+smoke:
+  entities:
+    - binary_sensor.office_smoke
+gas: # a door sensor borrowing the gas slot for an orange border
+  entities:
+    - binary_sensor.office_door
+occupancy:
+  entities:
+    - binary_sensor.office_motion
+  card_border_color: '#4CAF50'
+
+# After
+alarms:
+  - type: smoke
+    entities:
+      - binary_sensor.office_smoke
+  - type: opening
+    entities:
+      - binary_sensor.office_door
+  - type: occupancy
+    entities:
+      - binary_sensor.office_motion
+    card_border_color: '#4CAF50'
+```
+
+All options (`card_border_color`, `icon_color`, `options`) carry over unchanged. See [Legacy Configuration](../advanced/LEGACY.md#legacy-alarm-keys-deprecated) for the old format.
+
+## Troubleshooting
+
+### No visual change
+
+1. Check the entity actually changes state in **Developer Tools → States**.
+2. Check the entity ID is spelled correctly.
+3. Check an earlier entry in the list isn't already on: only the first active alarm shows.
+
+### Wrong color shows
+
+The first active entry wins. Move the alarm you care about most to the top of the list.
+
+### Turn off a single effect
+
+Use `options`, see [Disable effects](#disable-effects).
 
 ## Related Documentation
 
 - [Configuration Guide](../CONFIGURATION.md) - Complete configuration options
 - [Custom Styles Configuration](CUSTOM-STYLES.md) - Advanced styling options
-- [Entity Configuration](ENTITY-CONFIGURATION.md) - Entity-specific settings
+- [Legacy Configuration](../advanced/LEGACY.md) - Deprecated options
 - [Examples](EXAMPLES.md) - More configuration examples
