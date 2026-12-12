@@ -171,6 +171,8 @@
       "state": "Fire when state is",
       "threshold": "Fire when value meets threshold",
       "operator": "Operator (default: equal for state, ≥ for threshold)",
+      "conditions_section": "Conditions (optional)",
+      "conditions": "Only fire while every condition matches. Each one: entity, plus state, attribute, threshold or operator",
       "color": "Color (border and icon)",
       "card_border_color": "Card Border Color (overrides color)",
       "icon_color": "Icon Color (overrides color)",

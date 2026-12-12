@@ -5,6 +5,7 @@
 #   Priority  — list order decides the winner
 #   Colors    — `color` shorthand, specific color overrides, and `options`
 #   Matching  — state / attribute / threshold matching (sun.sun for attributes)
+#   Conditions — only fire while other entities match (Generic toggle = "Away")
 #   Legacy    — deprecated `occupancy`/`smoke`/`gas`/`water` props, alone and
 #               mixed with `alarms` (alarms entries win)
 #
@@ -443,6 +444,120 @@ views:
                   - sun.sun
                 attribute: elevation
                 threshold: 100
+
+      - *links
+
+  #################################################
+  # CONDITIONS — only fire while something else is true
+  #################################################
+  # The Generic toggle (input_boolean.test_toggle) stands in for "Away".
+  - title: Conditions
+    path: conditions
+    icon: mdi:check-decagram-outline
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Only fire while every condition matches'
+            heading_style: title
+
+          # #161: motion while nobody is home.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Motion + Away → red'
+            features: *features
+            entities:
+              - *motion
+              - &away
+                entity_id: input_boolean.test_toggle
+                label: Away
+                icon: mdi:home-export-outline
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                color: red
+                conditions:
+                  - entity: input_boolean.test_toggle
+
+          # Condition with state + ne: door only matters while home.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Door + not Away → amber'
+            features: *features
+            entities:
+              - *door
+              - *away
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                conditions:
+                  - entity: input_boolean.test_toggle
+                    state: 'on'
+                    operator: ne
+
+          # Held back → the next alarm shows. Away off → green, Away on → red.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: dining_room
+            area_name: 'Motion: Away → red, home → green'
+            features: *features
+            entities:
+              - *motion
+              - *away
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                color: red
+                conditions:
+                  - entity: input_boolean.test_toggle
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+
+          # Two conditions (AND), one on an attribute: Away and after dark.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Motion + Away + night → purple'
+            features: *features
+            entities:
+              - *motion
+              - *away
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                color: purple
+                conditions:
+                  - entity: input_boolean.test_toggle
+                  - entity: sun.sun
+                    attribute: elevation
+                    threshold: 0
+                    operator: lt
+
+          # A condition entity that doesn't exist counts as failed.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Missing condition entity → never'
+            features: *features
+            entities:
+              - *motion
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                conditions:
+                  - entity: input_boolean.does_not_exist
 
       - *links
 

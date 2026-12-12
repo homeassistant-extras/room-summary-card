@@ -226,16 +226,11 @@ export type Features =
 export type AlarmPreset = 'smoke' | 'gas' | 'water' | 'occupancy' | 'opening';
 
 /**
- * Configuration for alarm-based visual indicators
+ * How an entity is tested, shared by alarm triggers and conditions. With no
+ * `state` or `threshold`, the entity matches while it is active (on, open,
+ * home, ...).
  */
-export interface AlarmConfig {
-  /**
-   * Entities that trigger the alarm (required). Any one of them matching is
-   * enough. Without `state` or `threshold`, "matching" means active (on, open,
-   * home, ...).
-   */
-  entities: string[];
-
+export interface AlarmMatch {
   /**
    * Fire when the state (or `attribute`) equals this value, or any value in
    * the list. With `operator: ne`, fire when it equals none of them.
@@ -256,6 +251,28 @@ export interface AlarmConfig {
    * `lt`, `lte`, `eq`) is compared
    */
   operator?: ComparisonOperator;
+}
+
+/**
+ * Something else that must be true for an alarm to fire, e.g. "nobody home".
+ */
+export interface AlarmCondition extends AlarmMatch {
+  /** Entity to test */
+  entity: string;
+}
+
+/**
+ * Configuration for alarm-based visual indicators
+ */
+export interface AlarmConfig extends AlarmMatch {
+  /**
+   * Entities that trigger the alarm (required). Any one of them matching is
+   * enough.
+   */
+  entities: string[];
+
+  /** The alarm only fires while every condition matches */
+  conditions?: AlarmCondition[];
 
   /** Color for both the card border and the room icon (shorthand) */
   color?: string;

@@ -3,8 +3,9 @@ import { stateActive } from '@homeassistant-extras/hass/common/entity/state_acti
 import type { HassEntity } from '@homeassistant-extras/hass/ws/types';
 import type { AlarmState, AlarmType } from '@type/alarm';
 import type {
-  AlarmConfig,
+  AlarmCondition,
   AlarmEntry,
+  AlarmMatch,
   AlarmPreset,
   Config,
 } from '@type/config';
@@ -92,20 +93,24 @@ export const migrateLegacyAlarms = (config: Config): Config => {
 };
 
 /**
- * Collects every entity that can trigger an alarm for this card.
+ * Collects every entity an alarm on this card depends on: its triggers and
+ * the entities its conditions test.
  * @param config Card configuration
  * @returns De-duplicated entity IDs across all configured alarms
  */
 export const getAlarmEntityIds = (config: Config): string[] => {
-  const ids = getAlarmEntries(config).flatMap((entry) => entry.entities ?? []);
-  return [...new Set(ids)];
+  const ids = getAlarmEntries(config).flatMap((entry) => [
+    ...(entry.entities ?? []),
+    ...(entry.conditions ?? []).map((c) => c.entity),
+  ]);
+  return [...new Set(ids.filter(Boolean))];
 };
 
 /** States that mean "no reading", never a match unless asked for by name. */
 const NO_READING = new Set(['unavailable', 'unknown']);
 
 /**
- * Checks whether one entity triggers an alarm.
+ * Checks whether one entity matches an alarm trigger or condition.
  *
  * - `threshold` set: the numeric state (or `attribute`) meets it, using
  *   `operator` (default `gte`).
@@ -115,12 +120,12 @@ const NO_READING = new Set(['unavailable', 'unknown']);
  *
  * An unavailable or unknown entity only matches a `state` that names it.
  * @param entity The entity's current state
- * @param config Alarm configuration
- * @returns True if the entity triggers the alarm
+ * @param config The trigger or condition to test against
+ * @returns True if the entity matches
  */
 export const isEntityAlarmed = (
   entity: HassEntity,
-  config: AlarmConfig,
+  config: AlarmMatch,
 ): boolean => {
   const { state, threshold, attribute, operator } = config;
 
@@ -151,16 +156,33 @@ export const isEntityAlarmed = (
 };
 
 /**
- * Checks whether any entity of an alarm currently triggers it.
+ * Checks one condition. An entity that isn't loaded (or doesn't exist) fails.
+ * @param states Entity states keyed by entity_id
+ * @param condition The condition to check
+ * @returns True if the condition's entity matches
+ */
+const isConditionMet = (
+  states: AlarmEntityStates,
+  condition: AlarmCondition,
+): boolean => {
+  const entity = condition.entity ? states[condition.entity] : undefined;
+  return !!entity && isEntityAlarmed(entity, condition);
+};
+
+/**
+ * Checks whether an alarm fires: every condition holds and any of its
+ * entities triggers it.
  * @param states Entity states keyed by entity_id
  * @param entry Alarm entry
- * @returns True if any entity triggers the alarm, false otherwise
+ * @returns True if the alarm fires, false otherwise
  */
 const isDetected = (states: AlarmEntityStates, entry: AlarmEntry): boolean =>
-  entry.entities?.some((entityId) => {
+  (entry.conditions ?? []).every((c) => isConditionMet(states, c)) &&
+  (entry.entities?.some((entityId) => {
     const entity = states[entityId];
     return !!entity && isEntityAlarmed(entity, entry);
-  }) ?? false;
+  }) ??
+    false);
 
 /**
  * Resolves the active alarm for a room and the CSS variables that style it.

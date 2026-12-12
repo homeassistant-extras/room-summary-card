@@ -569,6 +569,21 @@ export const getAlarmEntrySchema = (
     ],
   },
   {
+    name: 'conditions_section',
+    label: 'editor.alarm.conditions_section',
+    type: 'expandable' as const,
+    flatten: true,
+    icon: 'mdi:check-decagram-outline',
+    schema: [
+      {
+        name: 'conditions',
+        label: 'editor.alarm.conditions',
+        required: false,
+        selector: { object: {} },
+      },
+    ],
+  },
+  {
     name: 'color',
     label: 'editor.alarm.color',
     required: false,

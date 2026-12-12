@@ -59,6 +59,30 @@ describe('alarms-row-editor.ts', () => {
   });
 
   describe('toAlarmEntry', () => {
+    describe('conditions', () => {
+      const condition = { entity: 'zone.home', state: '0' };
+
+      it('should keep a list of conditions', () => {
+        expect(
+          toAlarmEntry({ entities: [], conditions: [condition] }),
+        ).to.deep.equal({ entities: [], conditions: [condition] });
+      });
+
+      it('should wrap one condition written without a list dash', () => {
+        expect(
+          toAlarmEntry({ entities: [], conditions: condition }),
+        ).to.deep.equal({ entities: [], conditions: [condition] });
+      });
+
+      it('should drop empty or blank conditions', () => {
+        for (const conditions of [[], {}, [{}], [null], 'text']) {
+          expect(toAlarmEntry({ entities: [], conditions })).to.deep.equal({
+            entities: [],
+          });
+        }
+      });
+    });
+
     it('should drop the custom type placeholder', () => {
       expect(
         toAlarmEntry({ type: 'custom', entities: ['input_boolean.x'] }),

@@ -68,6 +68,14 @@ export const toAlarmEntry = (value: Record<string, unknown>): AlarmEntry => {
     if (key === 'type' && field === CUSTOM_TYPE) continue;
     if (field === undefined || field === null || field === '') continue;
     if (Array.isArray(field) && !field.length && key !== 'entities') continue;
+    if (key === 'conditions') {
+      // The YAML box also accepts one condition written without a list dash.
+      const conditions = ensureArray(field).filter(
+        (c) => c && typeof c === 'object' && Object.keys(c).length,
+      );
+      if (conditions.length) entry[key] = conditions;
+      continue;
+    }
     // One state reads better in YAML as a plain value than a one-item list.
     entry[key] =
       key === 'state' && Array.isArray(field) && field.length === 1

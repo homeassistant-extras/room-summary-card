@@ -158,22 +158,58 @@ alarms:
 
 Operators: `eq` (=), `ne` (≠), `gt` (>), `gte` (≥), `lt` (<), `lte` (≤). If both `state` and `threshold` are set, `threshold` is used.
 
+## Only When (Conditions)
+
+`conditions` hold an alarm back until something else is true too. Every condition must match. Each one names an `entity` and tests it with the same fields as above: `state`, `attribute`, `threshold` and `operator`. A condition with only an `entity` matches while that entity is on (active).
+
+Motion while nobody is home:
+
+```yaml
+alarms:
+  - entities:
+      - binary_sensor.office_motion
+    color: red
+    conditions:
+      - entity: zone.home
+        state: '0' # number of people home
+```
+
+Front door open while the alarm is armed and it's dark:
+
+```yaml
+alarms:
+  - type: opening
+    entities:
+      - binary_sensor.front_door
+    conditions:
+      - entity: alarm_control_panel.house
+        state: disarmed
+        operator: ne
+      - entity: sun.sun
+        attribute: elevation
+        threshold: 0
+        operator: lt
+```
+
+While a condition fails, the alarm is skipped and the next one in the list can show. A condition entity that is missing or not loaded counts as failed.
+
 ## Configuration Options
 
 Each entry in `alarms` takes:
 
-| Option              | Type           | Default            | Description                                                              |
-| ------------------- | -------------- | ------------------ | ------------------------------------------------------------------------ |
-| `entities`          | array          | **Required**       | Entities that trigger the alarm when any of them is on                   |
-| `type`              | string         | none               | Preset: `smoke`, `gas`, `water`, `occupancy`, `opening`                  |
-| `color`             | string         | the preset's color | Border and icon color together                                           |
-| `card_border_color` | string         | `color`            | Border color only; overrides `color`                                     |
-| `icon_color`        | string         | `color`            | Room icon color only; overrides `color`                                  |
-| `options`           | array          | `[]`               | Effects to turn off (see [Disable effects](#disable-effects))            |
-| `state`             | string or list | none               | Fire when the state (or `attribute`) is this value or one of the list    |
-| `threshold`         | number         | none               | Fire when the numeric state (or `attribute`) meets this threshold        |
-| `attribute`         | string         | none               | Compare this attribute instead of the state                              |
-| `operator`          | string         | `eq` / `gte`       | `eq` or `ne` for `state`; `gt`, `gte`, `lt`, `lte`, `eq` for `threshold` |
+| Option              | Type           | Default            | Description                                                                      |
+| ------------------- | -------------- | ------------------ | -------------------------------------------------------------------------------- |
+| `entities`          | array          | **Required**       | Entities that trigger the alarm when any of them is on                           |
+| `type`              | string         | none               | Preset: `smoke`, `gas`, `water`, `occupancy`, `opening`                          |
+| `color`             | string         | the preset's color | Border and icon color together                                                   |
+| `card_border_color` | string         | `color`            | Border color only; overrides `color`                                             |
+| `icon_color`        | string         | `color`            | Room icon color only; overrides `color`                                          |
+| `options`           | array          | `[]`               | Effects to turn off (see [Disable effects](#disable-effects))                    |
+| `state`             | string or list | none               | Fire when the state (or `attribute`) is this value or one of the list            |
+| `threshold`         | number         | none               | Fire when the numeric state (or `attribute`) meets this threshold                |
+| `attribute`         | string         | none               | Compare this attribute instead of the state                                      |
+| `operator`          | string         | `eq` / `gte`       | `eq` or `ne` for `state`; `gt`, `gte`, `lt`, `lte`, `eq` for `threshold`         |
+| `conditions`        | list           | none               | Only fire while every condition matches (see [Only When](#only-when-conditions)) |
 
 Colors can be any CSS color (`'#FF5722'`, `rgb(...)`) or a Home Assistant color name (`red`, `teal`, `deep-purple`, `accent`), which becomes `var(--<name>-color)`.
 

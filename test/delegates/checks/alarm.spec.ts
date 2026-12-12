@@ -432,22 +432,21 @@ describe('alarm.ts', () => {
   });
 
   describe('isEntityAlarmed', () => {
-    const entities = ['x'];
     const climate = (hvacAction: string, state = 'heat') =>
       s('climate', 'office', state, { hvac_action: hvacAction, temp: 21.5 });
 
     describe('without state or threshold', () => {
       it('should fire when the entity is active', () => {
-        expect(isEntityAlarmed(s('binary_sensor', 'door', 'on'), { entities }))
-          .to.be.true;
-        expect(isEntityAlarmed(s('binary_sensor', 'door', 'off'), { entities }))
-          .to.be.false;
+        expect(isEntityAlarmed(s('binary_sensor', 'door', 'on'), {})).to.be
+          .true;
+        expect(isEntityAlarmed(s('binary_sensor', 'door', 'off'), {})).to.be
+          .false;
       });
     });
 
     describe('state', () => {
       it('should match the state exactly', () => {
-        const config = { entities, state: 'unlocked' };
+        const config = { state: 'unlocked' };
 
         expect(isEntityAlarmed(s('lock', 'front', 'unlocked'), config)).to.be
           .true;
@@ -456,7 +455,7 @@ describe('alarm.ts', () => {
       });
 
       it('should match any state in a list', () => {
-        const config = { entities, state: ['unlocked', 'open'] };
+        const config = { state: ['unlocked', 'open'] };
 
         expect(isEntityAlarmed(s('lock', 'front', 'open'), config)).to.be.true;
         expect(isEntityAlarmed(s('lock', 'front', 'jammed'), config)).to.be
@@ -464,7 +463,7 @@ describe('alarm.ts', () => {
       });
 
       it('should fire on a state that would not count as active', () => {
-        const config = { entities, state: 'triggered' };
+        const config = { state: 'triggered' };
 
         expect(
           isEntityAlarmed(
@@ -476,7 +475,6 @@ describe('alarm.ts', () => {
 
       it('should compare an attribute instead of the state', () => {
         const config = {
-          entities,
           attribute: 'hvac_action',
           state: 'heating',
         };
@@ -488,7 +486,6 @@ describe('alarm.ts', () => {
       it('should not match a missing attribute', () => {
         expect(
           isEntityAlarmed(s('climate', 'office', 'heat'), {
-            entities,
             attribute: 'hvac_action',
             state: 'heating',
           }),
@@ -497,7 +494,6 @@ describe('alarm.ts', () => {
 
       it('should fire when the state equals none of the list with ne', () => {
         const config = {
-          entities,
           state: ['locked', 'locking'],
           operator: 'ne' as const,
         };
@@ -509,7 +505,7 @@ describe('alarm.ts', () => {
       });
 
       it('should not treat unavailable or unknown as a match', () => {
-        const config = { entities, state: 'locked', operator: 'ne' as const };
+        const config = { state: 'locked', operator: 'ne' as const };
 
         expect(isEntityAlarmed(s('lock', 'front', 'unavailable'), config)).to.be
           .false;
@@ -520,7 +516,6 @@ describe('alarm.ts', () => {
       it('should match unavailable when it is asked for by name', () => {
         expect(
           isEntityAlarmed(s('lock', 'front', 'unavailable'), {
-            entities,
             state: 'unavailable',
           }),
         ).to.be.true;
@@ -529,7 +524,6 @@ describe('alarm.ts', () => {
       it('should compare non-string attributes as text', () => {
         expect(
           isEntityAlarmed(s('light', 'x', 'on', { brightness: 255 }), {
-            entities,
             attribute: 'brightness',
             state: '255',
           }),
@@ -541,7 +535,7 @@ describe('alarm.ts', () => {
       const co2 = (value: string) => s('sensor', 'co2', value);
 
       it('should default to greater than or equal', () => {
-        const config = { entities, threshold: 1000 };
+        const config = { threshold: 1000 };
 
         expect(isEntityAlarmed(co2('1000'), config)).to.be.true;
         expect(isEntityAlarmed(co2('1200.5'), config)).to.be.true;
@@ -549,7 +543,7 @@ describe('alarm.ts', () => {
       });
 
       it('should use the operator', () => {
-        const below = { entities, threshold: 15, operator: 'lt' as const };
+        const below = { threshold: 15, operator: 'lt' as const };
 
         expect(isEntityAlarmed(co2('14.9'), below)).to.be.true;
         expect(isEntityAlarmed(co2('15'), below)).to.be.false;
@@ -567,7 +561,6 @@ describe('alarm.ts', () => {
       it('should compare a numeric attribute', () => {
         expect(
           isEntityAlarmed(climate('idle'), {
-            entities,
             attribute: 'temp',
             threshold: 21,
           }),
@@ -575,7 +568,7 @@ describe('alarm.ts', () => {
       });
 
       it('should never match a non-numeric or missing value', () => {
-        const config = { entities, threshold: 0, operator: 'gte' as const };
+        const config = { threshold: 0, operator: 'gte' as const };
 
         expect(isEntityAlarmed(co2('unavailable'), config)).to.be.false;
         expect(isEntityAlarmed(co2(''), config)).to.be.false;
@@ -586,7 +579,6 @@ describe('alarm.ts', () => {
       it('should use the threshold when state is also set', () => {
         expect(
           isEntityAlarmed(co2('1200'), {
-            entities,
             threshold: 1000,
             state: 'nope',
           }),
@@ -619,6 +611,164 @@ describe('alarm.ts', () => {
       expect(result.alarm).to.equal('alarm');
       expect(result.vars['--alarm-card-border-color']).to.equal(
         'var(--red-color)',
+      );
+    });
+  });
+
+  describe('conditions', () => {
+    const motion = 'binary_sensor.motion_1';
+    const home = (count: string) => s('zone', 'home', count);
+    const nobodyHome: Config = {
+      area: 'office',
+      alarms: [
+        {
+          entities: [motion],
+          color: 'red',
+          conditions: [{ entity: 'zone.home', state: '0' }],
+        },
+      ],
+    };
+
+    it('should fire when the trigger and every condition match', () => {
+      const result = getAlarmState(nobodyHome, {
+        ...states(['motion_1']),
+        'zone.home': home('0'),
+      });
+      expect(result.alarm).to.equal('alarm');
+    });
+
+    it('should not fire when a condition fails', () => {
+      const result = getAlarmState(nobodyHome, {
+        ...states(['motion_1']),
+        'zone.home': home('2'),
+      });
+      expect(result).to.deep.equal(NO_ALARM);
+    });
+
+    it('should not fire when the condition entity is missing', () => {
+      expect(getAlarmState(nobodyHome, states(['motion_1']))).to.deep.equal(
+        NO_ALARM,
+      );
+    });
+
+    it('should not fire when conditions match but no trigger does', () => {
+      const result = getAlarmState(nobodyHome, {
+        ...states([], ['motion_1']),
+        'zone.home': home('0'),
+      });
+      expect(result).to.deep.equal(NO_ALARM);
+    });
+
+    it('should require every condition (AND)', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [
+          {
+            entities: [motion],
+            conditions: [
+              { entity: 'binary_sensor.away' },
+              { entity: 'sensor.lux', threshold: 10, operator: 'lt' },
+            ],
+          },
+        ],
+      };
+      const base = { ...states(['motion_1', 'away']) };
+
+      expect(
+        getAlarmState(config, {
+          ...base,
+          'sensor.lux': s('sensor', 'lux', '5'),
+        }).alarm,
+      ).to.equal('alarm');
+      expect(
+        getAlarmState(config, {
+          ...base,
+          'sensor.lux': s('sensor', 'lux', '50'),
+        }),
+      ).to.deep.equal(NO_ALARM);
+    });
+
+    it('should treat a condition with only an entity as "is active"', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [
+          {
+            entities: [motion],
+            conditions: [{ entity: 'binary_sensor.away' }],
+          },
+        ],
+      };
+
+      expect(
+        getAlarmState(config, states(['motion_1', 'away'])).alarm,
+      ).to.equal('alarm');
+      expect(
+        getAlarmState(config, states(['motion_1'], ['away'])),
+      ).to.deep.equal(NO_ALARM);
+    });
+
+    it('should support attribute and ne in conditions', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [
+          {
+            entities: [motion],
+            conditions: [
+              {
+                entity: 'alarm_control_panel.house',
+                attribute: 'mode',
+                state: 'disarmed',
+                operator: 'ne',
+              },
+            ],
+          },
+        ],
+      };
+      const panel = (mode: string) => ({
+        ...states(['motion_1']),
+        'alarm_control_panel.house': s('alarm_control_panel', 'house', 'x', {
+          mode,
+        }),
+      });
+
+      expect(getAlarmState(config, panel('armed_away')).alarm).to.equal(
+        'alarm',
+      );
+      expect(getAlarmState(config, panel('disarmed'))).to.deep.equal(NO_ALARM);
+    });
+
+    it('should let a lower alarm win when a higher one is held back', () => {
+      const config: Config = {
+        area: 'office',
+        alarms: [
+          { ...nobodyHome.alarms![0]!, type: 'smoke' },
+          { type: 'occupancy', entities: [motion] },
+        ],
+      };
+      const result = getAlarmState(config, {
+        ...states(['motion_1']),
+        'zone.home': home('1'),
+      });
+
+      expect(result.alarm).to.equal('occupied');
+    });
+
+    it('should subscribe to condition entities', () => {
+      expect(getAlarmEntityIds(nobodyHome)).to.deep.equal([
+        motion,
+        'zone.home',
+      ]);
+    });
+
+    it('should ignore conditions with no entity', () => {
+      const config = {
+        area: 'office',
+        alarms: [{ entities: [motion], conditions: [{ state: 'on' }] }],
+      } as unknown as Config;
+
+      expect(getAlarmEntityIds(config)).to.deep.equal([motion]);
+      expect(getAlarmState(config, states(['motion_1']))).to.deep.equal(
+        NO_ALARM,
       );
     });
   });

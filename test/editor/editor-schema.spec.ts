@@ -413,6 +413,7 @@ describe('editor-schema.ts', () => {
         'type',
         'entities',
         'trigger',
+        'conditions_section',
         'color',
         'card_border_color',
         'icon_color',
@@ -467,14 +468,24 @@ describe('editor-schema.ts', () => {
       ).to.deep.equal(['eq', 'ne', 'gt', 'gte', 'lt', 'lte']);
     });
 
+    it('should take conditions as YAML in a flattened section', () => {
+      const section = schema()[3];
+
+      expect(section.type).to.equal('expandable');
+      expect(section.flatten).to.be.true;
+      expect(section.schema).to.have.length(1);
+      expect(section.schema[0].name).to.equal('conditions');
+      expect(section.schema[0].selector).to.deep.equal({ object: {} });
+    });
+
     it('should use color pickers for the three colors', () => {
-      for (const field of schema().slice(3, 6)) {
+      for (const field of schema().slice(4, 7)) {
         expect(field.selector).to.deep.equal({ ui_color: {} });
       }
     });
 
     it('should offer the four disable options', () => {
-      const options = schema()[6];
+      const options = schema()[7];
 
       expect(
         options.selector.select.options.map((o: { value: string }) => o.value),
