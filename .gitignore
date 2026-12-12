@@ -48,3 +48,7 @@ coverage
 .nyc_output
 test-results
 playwright
+
+# Local release prep notes (kept out of commits)
+RELEASE_NOTES.md
+TODO.md
