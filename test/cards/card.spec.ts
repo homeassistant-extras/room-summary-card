@@ -293,6 +293,69 @@ describe('card.ts', () => {
       }
     });
 
+    describe('alarm icon and tap action', () => {
+      const doorOpen: AlarmState = {
+        alarm: 'opening',
+        vars: NO_ALARM.vars,
+        entity: 'binary_sensor.front_door',
+        icon: 'mdi:door-open',
+        tap_action: {
+          action: 'more-info',
+          entity: 'binary_sensor.front_door',
+        } as AlarmState['tap_action'],
+      };
+
+      const roomIcon = async () => {
+        const el = await fixture(card.render() as TemplateResult);
+        return el.querySelector('room-state-icon') as any;
+      };
+
+      it('should show the alarm icon and tap action on the room icon', async () => {
+        announce(doorOpen);
+        const icon = await roomIcon();
+
+        expect(icon.entity.config.icon).to.equal('mdi:door-open');
+        expect(icon.entity.config.tap_action).to.deep.equal(
+          doorOpen.tap_action,
+        );
+        expect(icon.entity.config.entity_id).to.equal(
+          card['_roomEntity'].config.entity_id,
+        );
+      });
+
+      it('should restore the room icon when the alarm clears', async () => {
+        announce(doorOpen);
+        announce(NO_ALARM);
+        const icon = await roomIcon();
+
+        expect(icon.entity).to.equal(card['_roomEntity']);
+      });
+
+      it('should leave the room icon alone for an alarm without them', async () => {
+        announce(occupied);
+        const icon = await roomIcon();
+
+        expect(card['_alarmRoomIcon']).to.be.undefined;
+        expect(icon.entity).to.equal(card['_roomEntity']);
+      });
+
+      it('should re-render only when the icon or tap action changes', async () => {
+        document.body.appendChild(card);
+        try {
+          await card.updateComplete;
+          announce(doorOpen);
+          expect(card.isUpdatePending).to.be.true;
+          await card.updateComplete;
+
+          // Same icon and tap, different colors: no re-render.
+          announce({ ...doorOpen, vars: occupied.vars });
+          expect(card.isUpdatePending).to.be.false;
+        } finally {
+          card.remove();
+        }
+      });
+    });
+
     it('should apply the alarm from a mounted room-alarm to the card', async () => {
       const hass = {
         ...mockHass,

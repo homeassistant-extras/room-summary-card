@@ -5,6 +5,7 @@
  */
 
 import type { HASSDomEvent } from '@homeassistant-extras/hass/common/dom/fire_event';
+import type { ActionConfig } from '@homeassistant-extras/hass/data/lovelace/config/action';
 
 /**
  * The alarm a room can be in. Set as the card's `alarm` attribute.
@@ -27,6 +28,18 @@ export interface AlarmState {
    * not apply is present but undefined, so it gets cleared when applied.
    */
   vars: Record<string, string | undefined>;
+
+  /** The entity that set the alarm off (the first match in its list) */
+  entity?: string;
+
+  /** Room icon to show while the alarm fires, from the alarm's `icon` */
+  icon?: string;
+
+  /**
+   * Room icon tap action while the alarm fires, from the alarm's
+   * `tap_action`, already pointed at `entity` when it named none
+   */
+  tap_action?: ActionConfig;
 }
 
 /** Fired by `room-alarm` whenever the resolved alarm state changes. */

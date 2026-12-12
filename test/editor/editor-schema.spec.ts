@@ -414,6 +414,7 @@ describe('editor-schema.ts', () => {
         'entities',
         'trigger',
         'conditions_section',
+        'room_icon_section',
         'color',
         'card_border_color',
         'icon_color',
@@ -478,14 +479,27 @@ describe('editor-schema.ts', () => {
       expect(section.schema[0].selector).to.deep.equal({ object: {} });
     });
 
+    it('should offer an icon and tap action for the room icon', () => {
+      const section = schema()[4];
+
+      expect(section.type).to.equal('expandable');
+      expect(section.flatten).to.be.true;
+      expect(
+        section.schema.map((f: any) => [f.name, f.selector]),
+      ).to.deep.equal([
+        ['icon', { icon: {} }],
+        ['tap_action', { ui_action: {} }],
+      ]);
+    });
+
     it('should use color pickers for the three colors', () => {
-      for (const field of schema().slice(4, 7)) {
+      for (const field of schema().slice(5, 8)) {
         expect(field.selector).to.deep.equal({ ui_color: {} });
       }
     });
 
     it('should offer the four disable options', () => {
-      const options = schema()[7];
+      const options = schema()[8];
 
       expect(
         options.selector.select.options.map((o: { value: string }) => o.value),

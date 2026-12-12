@@ -193,6 +193,23 @@ alarms:
 
 While a condition fails, the alarm is skipped and the next one in the list can show. A condition entity that is missing or not loaded counts as failed.
 
+## Show What Fired
+
+Give an alarm an `icon` and the room icon swaps to it while the alarm fires, in the alarm's color. Give it a `tap_action` and tapping the room icon does that instead of its usual action. A `more-info` tap with no `entity` opens the entity that set the alarm off, so with two doors you see the one that's open.
+
+```yaml
+alarms:
+  - type: opening
+    entities:
+      - binary_sensor.front_door
+      - binary_sensor.back_door
+    icon: mdi:door-open
+    tap_action:
+      action: more-info # opens whichever door is open
+```
+
+Other actions (`navigate`, `perform-action`, ...) run as written. When the alarm clears, the room icon and its tap go back to normal. Both are optional: without them the room icon keeps its own icon and actions.
+
 ## Configuration Options
 
 Each entry in `alarms` takes:
@@ -209,6 +226,8 @@ Each entry in `alarms` takes:
 | `threshold`         | number         | none               | Fire when the numeric state (or `attribute`) meets this threshold                |
 | `attribute`         | string         | none               | Compare this attribute instead of the state                                      |
 | `operator`          | string         | `eq` / `gte`       | `eq` or `ne` for `state`; `gt`, `gte`, `lt`, `lte`, `eq` for `threshold`         |
+| `icon`              | string         | none               | Room icon while this alarm fires (see [Show What Fired](#show-what-fired))       |
+| `tap_action`        | action         | none               | Room icon tap while this alarm fires; `more-info` opens what fired               |
 | `conditions`        | list           | none               | Only fire while every condition matches (see [Only When](#only-when-conditions)) |
 
 Colors can be any CSS color (`'#FF5722'`, `rgb(...)`) or a Home Assistant color name (`red`, `teal`, `deep-purple`, `accent`), which becomes `var(--<name>-color)`.

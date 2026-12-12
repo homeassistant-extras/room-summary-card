@@ -295,6 +295,15 @@ describe('alarms-row-editor.ts', () => {
       ).to.equal('Custom');
     });
 
+    it('should show the alarm icon in the header when one is set', async () => {
+      element.alarms = [{ ...smoke, icon: 'mdi:fire' }];
+      const el = await fixture(html`<div>${element.render()}</div>`);
+
+      expect((el.querySelector('.alarm-icon') as any).icon).to.equal(
+        'mdi:fire',
+      );
+    });
+
     it('should color the icon like the card border', () => {
       expect(element['_color'](smoke)).to.equal('var(--error-color)');
       expect(element['_color'](custom)).to.equal('var(--purple-color)');

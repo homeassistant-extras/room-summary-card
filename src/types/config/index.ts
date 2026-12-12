@@ -298,6 +298,15 @@ export interface AlarmConfig extends AlarmMatch {
 export interface AlarmEntry extends AlarmConfig {
   /** Preset that supplies the default color; omit for a generic alarm */
   type?: AlarmPreset;
+
+  /** Room icon to show while this alarm fires */
+  icon?: string;
+
+  /**
+   * Room icon tap action while this alarm fires. Without an `entity`, it
+   * acts on the entity that fired (e.g. `more-info` opens that door).
+   */
+  tap_action?: ActionConfig;
 }
 
 /**

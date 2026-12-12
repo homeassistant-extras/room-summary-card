@@ -1,6 +1,8 @@
 import {
+  applyAlarmToRoomEntity,
   getAlarmEntityIds,
   getAlarmEntries,
+  getAlarmRoomIcon,
   getAlarmState,
   isEntityAlarmed,
   migrateLegacyAlarms,
@@ -8,8 +10,8 @@ import {
   type AlarmEntityStates,
 } from '@delegates/checks/alarm';
 import { getAlarmCssVars } from '@delegates/checks/occupancy';
-import { createState as s } from '@test/test-helpers';
-import type { Config } from '@type/config';
+import { createStateEntity, createState as s } from '@test/test-helpers';
+import type { AlarmEntry, Config } from '@type/config';
 import { expect } from 'chai';
 
 /** Builds a states map where the listed binary sensors are on, the rest off. */
@@ -122,6 +124,7 @@ describe('alarm.ts', () => {
       const expected = (alarm: string, color: string, entities: string[]) => ({
         alarm,
         vars: { ...NO_ALARM.vars, ...getAlarmCssVars({ entities }, color) },
+        entity: entities[0],
       });
 
       expect(getAlarmState(allAlarms, states(['smoke_1']))).to.deep.equal(
@@ -159,6 +162,7 @@ describe('alarm.ts', () => {
           '--alarm-card-animation':
             'alarm-pulse 2s ease-in-out infinite alternate',
         },
+        entity: 'binary_sensor.door',
       });
     });
 
@@ -289,6 +293,7 @@ describe('alarm.ts', () => {
           ...NO_ALARM.vars,
           ...getAlarmCssVars({ entities: [door] }, '#FFC107'),
         },
+        entity: door,
       });
     });
 
@@ -770,6 +775,121 @@ describe('alarm.ts', () => {
       expect(getAlarmState(config, states(['motion_1']))).to.deep.equal(
         NO_ALARM,
       );
+    });
+  });
+
+  describe('alarm icon and tap action', () => {
+    const front = 'binary_sensor.front_door';
+    const back = 'binary_sensor.back_door';
+    const doors = (open: string[]) =>
+      states(
+        open.map((id) => id.replace('binary_sensor.', '')),
+        [front, back]
+          .filter((id) => !open.includes(id))
+          .map((id) => id.replace('binary_sensor.', '')),
+      );
+    const config = (entry: Partial<AlarmEntry>): Config => ({
+      area: 'office',
+      alarms: [{ type: 'opening', entities: [front, back], ...entry }],
+    });
+
+    it('should report the entity that fired', () => {
+      expect(getAlarmState(config({}), doors([back])).entity).to.equal(back);
+      expect(getAlarmState(config({}), doors([front, back])).entity).to.equal(
+        front,
+      );
+    });
+
+    it('should leave out icon and tap action when not configured', () => {
+      const result = getAlarmState(config({}), doors([front]));
+
+      expect(result).to.not.have.property('icon');
+      expect(result).to.not.have.property('tap_action');
+      expect(getAlarmRoomIcon(result)).to.be.undefined;
+    });
+
+    it('should carry the alarm icon', () => {
+      const result = getAlarmState(
+        config({ icon: 'mdi:door-open' }),
+        doors([back]),
+      );
+
+      expect(result.icon).to.equal('mdi:door-open');
+      expect(getAlarmRoomIcon(result)).to.deep.equal({ icon: 'mdi:door-open' });
+    });
+
+    it('should point more-info at the entity that fired', () => {
+      const result = getAlarmState(
+        config({ tap_action: { action: 'more-info' } }),
+        doors([back]),
+      );
+
+      expect(result.tap_action).to.deep.equal({
+        action: 'more-info',
+        entity: back,
+      });
+    });
+
+    it('should keep a more-info entity that was named', () => {
+      const tap_action = {
+        action: 'more-info',
+        entity: 'alarm_control_panel.house',
+      } as AlarmEntry['tap_action'];
+      const result = getAlarmState(config({ tap_action }), doors([front]));
+
+      expect(result.tap_action).to.deep.equal(tap_action);
+    });
+
+    it('should use other actions as written', () => {
+      const tap_action = {
+        action: 'navigate',
+        navigation_path: '/doors',
+      } as const;
+      const result = getAlarmState(config({ tap_action }), doors([front]));
+
+      expect(result.tap_action).to.deep.equal(tap_action);
+      expect(getAlarmRoomIcon(result)).to.deep.equal({ tap_action });
+    });
+
+    describe('applyAlarmToRoomEntity', () => {
+      const room = {
+        config: {
+          entity_id: 'light.office',
+          icon: 'mdi:desk',
+          tap_action: { action: 'toggle' as const },
+          hold_action: { action: 'more-info' as const },
+        },
+        state: createStateEntity('light', 'office', 'on'),
+      };
+
+      it('should return the room entity unchanged without an alarm', () => {
+        expect(applyAlarmToRoomEntity(room, undefined)).to.equal(room);
+      });
+
+      it('should swap only what the alarm sets', () => {
+        const result = applyAlarmToRoomEntity(room, { icon: 'mdi:door-open' });
+
+        expect(result.config).to.deep.equal({
+          ...room.config,
+          icon: 'mdi:door-open',
+        });
+        expect(result.state).to.equal(room.state);
+        expect(room.config.icon).to.equal('mdi:desk');
+      });
+
+      it('should swap the tap action and keep the others', () => {
+        const tap_action = {
+          action: 'more-info',
+          entity: front,
+        } as AlarmEntry['tap_action'];
+        const result = applyAlarmToRoomEntity(room, { tap_action });
+
+        expect(result.config.tap_action).to.deep.equal(tap_action);
+        expect(result.config.hold_action).to.deep.equal({
+          action: 'more-info',
+        });
+        expect(result.config.icon).to.equal('mdi:desk');
+      });
     });
   });
 });

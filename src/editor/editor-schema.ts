@@ -584,6 +584,27 @@ export const getAlarmEntrySchema = (
     ],
   },
   {
+    name: 'room_icon_section',
+    label: 'editor.alarm.room_icon_section',
+    type: 'expandable' as const,
+    flatten: true,
+    icon: 'mdi:gesture-tap',
+    schema: [
+      {
+        name: 'icon',
+        label: 'editor.alarm.icon',
+        required: false,
+        selector: { icon: {} },
+      },
+      {
+        name: 'tap_action',
+        label: 'editor.alarm.tap_action',
+        required: false,
+        selector: { ui_action: {} },
+      },
+    ],
+  },
+  {
     name: 'color',
     label: 'editor.alarm.color',
     required: false,

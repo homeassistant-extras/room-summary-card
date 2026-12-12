@@ -205,9 +205,10 @@ export class RoomSummaryAlarmsRowEditor extends LitElement {
                       class="alarm-icon"
                       style=${styleMap({ color: this._color(alarm) })}
                       .icon=${
-                        isPreset(alarm.type)
+                        alarm.icon ??
+                        (isPreset(alarm.type)
                           ? PRESET_ICONS[alarm.type]
-                          : CUSTOM_ICON
+                          : CUSTOM_ICON)
                       }
                     ></ha-icon>
                     <div class="alarm-title">${this._title(alarm)}</div>

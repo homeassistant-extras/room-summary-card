@@ -98,6 +98,7 @@ describe('room-alarm.ts', () => {
             ...NO_ALARM.vars,
             ...getAlarmCssVars(config.occupancy!, 'var(--success-color)'),
           },
+          entity: 'binary_sensor.motion',
         },
       ]);
     });
@@ -145,6 +146,7 @@ describe('room-alarm.ts', () => {
             ...NO_ALARM.vars,
             ...getAlarmCssVars(config.occupancy!, 'var(--success-color)'),
           },
+          entity: 'binary_sensor.motion',
         },
         NO_ALARM,
       ]);

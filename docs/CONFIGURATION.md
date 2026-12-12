@@ -267,6 +267,7 @@ alarms:
 - Custom alarms for any entity: leave out `type` and set `color`
 - Fire on a specific state, attribute or number (`state`, `attribute`, `threshold`), e.g. red while the thermostat is heating
 - Only fire when something else is true too (`conditions`), e.g. motion while nobody is home
+- Show what fired: swap the room icon (`icon`) and open the entity that set the alarm off on tap (`tap_action`)
 - Priority follows list order
 - Per-alarm colors and options to turn off the border, icon color or animations
 

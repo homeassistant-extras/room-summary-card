@@ -24,6 +24,11 @@ import {
   actionHandler,
   handleClickAction,
 } from '@delegates/action-handler-delegate';
+import {
+  applyAlarmToRoomEntity,
+  getAlarmRoomIcon,
+  type AlarmRoomIcon,
+} from '@delegates/checks/alarm';
 import type { ClimateThresholds } from '@delegates/checks/thresholds';
 import { mergeActions } from '@delegates/utils/merge-actions';
 import { getRoomProperties } from '@delegates/utils/setup-card';
@@ -86,6 +91,12 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
    */
   @state()
   private _thresholds!: ClimateThresholds;
+
+  /**
+   * Icon and tap action of the active alarm, when it sets either
+   */
+  @state()
+  private _alarmRoomIcon?: AlarmRoomIcon;
 
   /**
    * Flags for various states
@@ -215,10 +226,17 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
   /**
    * Applies the alarm resolved by `room-alarm` straight onto the host: the
    * `alarm` attribute and the `--alarm-*` variables are all the card and icon
-   * styles key on, so nothing is kept as state and nothing re-renders.
+   * styles key on, so colors change without a re-render. Only an alarm's own
+   * `icon` or `tap_action` is kept as state, to swap the room icon.
    */
   private _handleAlarmChanged(ev: RoomAlarmChangedEvent): void {
     const { alarm, vars } = ev.detail;
+
+    // Only an alarm with its own icon or tap action re-renders the room icon.
+    const alarmRoomIcon = getAlarmRoomIcon(ev.detail);
+    if (!equal(alarmRoomIcon, this._alarmRoomIcon)) {
+      this._alarmRoomIcon = alarmRoomIcon;
+    }
 
     if (alarm) {
       this.setAttribute('alarm', alarm);
@@ -278,7 +296,7 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
 
     const roomEntity = renderRoomIcon(
       this._hass,
-      this._roomEntity,
+      applyAlarmToRoomEntity(this._roomEntity, this._alarmRoomIcon),
       this._config,
       {
         isMainRoomEntity: true,

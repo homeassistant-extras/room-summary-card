@@ -6,6 +6,7 @@
 #   Colors    — `color` shorthand, specific color overrides, and `options`
 #   Matching  — state / attribute / threshold matching (sun.sun for attributes)
 #   Conditions — only fire while other entities match (Generic toggle = "Away")
+#   Icon & tap — room icon and tap action while an alarm fires
 #   Legacy    — deprecated `occupancy`/`smoke`/`gas`/`water` props, alone and
 #               mixed with `alarms` (alarms entries win)
 #
@@ -558,6 +559,111 @@ views:
                   - binary_sensor.test_motion
                 conditions:
                   - entity: input_boolean.does_not_exist
+
+      - *links
+
+  #################################################
+  # ICON & TAP — show what fired
+  #################################################
+  - title: Icon & tap
+    path: icon-tap
+    icon: mdi:gesture-tap
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Room icon and tap while the alarm fires'
+            heading_style: title
+
+          # Icon swaps to a door while Door is on; tap opens binary_sensor.test_door.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Door → door icon, tap opens door'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                icon: mdi:door-open
+                tap_action:
+                  action: more-info
+
+          # Two triggers: tap opens whichever one fired (Smoke wins when both on).
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Smoke or Gas → tap opens the one on'
+            features: *features
+            entities:
+              - *smoke
+              - *gas
+            alarms:
+              - entities:
+                  - binary_sensor.test_smoke
+                  - binary_sensor.test_gas
+                color: red
+                icon: mdi:fire-alert
+                tap_action:
+                  action: more-info
+
+          # Each alarm brings its own icon: Motion → walk, Door → door.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Door first, then Motion: icon follows'
+            features: *features
+            entities:
+              - *door
+              - *motion
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                icon: mdi:door-open
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+                icon: mdi:walk
+
+          # Named entity: tap opens the Generic toggle, not the door.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Door → tap opens Generic (named)'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                tap_action:
+                  action: more-info
+                  entity: input_boolean.test_toggle
+
+          # No icon/tap: room icon and tap stay as they are.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: dining_room
+            area_name: 'Door → color only (icon unchanged)'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
 
       - *links
 

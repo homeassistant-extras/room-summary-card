@@ -1,5 +1,6 @@
 import { getAlarmCssVars } from '@delegates/checks/occupancy';
 import { stateActive } from '@homeassistant-extras/hass/common/entity/state_active';
+import type { ActionConfig } from '@homeassistant-extras/hass/data/lovelace/config/action';
 import type { HassEntity } from '@homeassistant-extras/hass/ws/types';
 import type { AlarmState, AlarmType } from '@type/alarm';
 import type {
@@ -9,6 +10,7 @@ import type {
   AlarmPreset,
   Config,
 } from '@type/config';
+import type { EntityInformation } from '@type/room';
 import { meetsStateCondition, meetsThreshold } from '@util/comparison-utils';
 
 /** Entity states keyed by entity_id, e.g. a subscription's `states` map. */
@@ -170,19 +172,37 @@ const isConditionMet = (
 };
 
 /**
- * Checks whether an alarm fires: every condition holds and any of its
- * entities triggers it.
+ * Finds the entity that sets an alarm off: every condition must hold, then
+ * the first of its entities that triggers it wins.
  * @param states Entity states keyed by entity_id
  * @param entry Alarm entry
- * @returns True if the alarm fires, false otherwise
+ * @returns The triggering entity ID, or undefined if the alarm doesn't fire
  */
-const isDetected = (states: AlarmEntityStates, entry: AlarmEntry): boolean =>
-  (entry.conditions ?? []).every((c) => isConditionMet(states, c)) &&
-  (entry.entities?.some((entityId) => {
+const findTrigger = (
+  states: AlarmEntityStates,
+  entry: AlarmEntry,
+): string | undefined => {
+  if (!(entry.conditions ?? []).every((c) => isConditionMet(states, c))) {
+    return undefined;
+  }
+  return entry.entities?.find((entityId) => {
     const entity = states[entityId];
     return !!entity && isEntityAlarmed(entity, entry);
-  }) ??
-    false);
+  });
+};
+
+/**
+ * Points a `more-info` tap action at the entity that fired, unless it names
+ * its own `entity` (Home Assistant reads `entity` on more-info actions). Other
+ * actions are used as written.
+ * @param action The alarm's tap action
+ * @param entity The entity that fired
+ * @returns The tap action to use while the alarm fires
+ */
+const targetAction = (action: ActionConfig, entity: string): ActionConfig =>
+  action.action === 'more-info' && !(action as { entity?: string }).entity
+    ? ({ ...action, entity } as ActionConfig)
+    : action;
 
 /**
  * Resolves the active alarm for a room and the CSS variables that style it.
@@ -194,8 +214,16 @@ export const getAlarmState = (
   config: Config,
   states: AlarmEntityStates,
 ): AlarmState => {
-  const entry = getAlarmEntries(config).find((e) => isDetected(states, e));
-  if (!entry) return NO_ALARM;
+  let entry: AlarmEntry | undefined;
+  let entity: string | undefined;
+  for (const candidate of getAlarmEntries(config)) {
+    entity = findTrigger(states, candidate);
+    if (entity) {
+      entry = candidate;
+      break;
+    }
+  }
+  if (!entry || !entity) return NO_ALARM;
 
   // An unknown (e.g. misspelled) type falls back to a generic alarm.
   const defaults =
@@ -206,5 +234,47 @@ export const getAlarmState = (
   return {
     alarm: defaults.alarm,
     vars: { ...NO_ALARM.vars, ...getAlarmCssVars(entry, defaults.color) },
+    entity,
+    ...(entry.icon ? { icon: entry.icon } : {}),
+    ...(entry.tap_action
+      ? { tap_action: targetAction(entry.tap_action, entity) }
+      : {}),
+  };
+};
+
+/** The parts of an alarm that change the room icon while it fires. */
+export type AlarmRoomIcon = Pick<AlarmState, 'icon' | 'tap_action'>;
+
+/**
+ * Picks out what an alarm changes on the room icon.
+ * @param alarmState The resolved alarm
+ * @returns The icon and tap action, or undefined if the alarm changes neither
+ */
+export const getAlarmRoomIcon = (
+  alarmState: AlarmState,
+): AlarmRoomIcon | undefined => {
+  const { icon, tap_action } = alarmState;
+  if (!icon && !tap_action) return undefined;
+  return {
+    ...(icon ? { icon } : {}),
+    ...(tap_action ? { tap_action } : {}),
+  };
+};
+
+/**
+ * Applies an alarm's icon and tap action to the room entity, so the room
+ * icon shows the alarm while it fires.
+ * @param roomEntity The room entity
+ * @param alarm What the active alarm changes, if anything
+ * @returns The room entity to render (the same object when nothing changes)
+ */
+export const applyAlarmToRoomEntity = (
+  roomEntity: EntityInformation,
+  alarm: AlarmRoomIcon | undefined,
+): EntityInformation => {
+  if (!alarm || !roomEntity) return roomEntity;
+  return {
+    ...roomEntity,
+    config: { ...roomEntity.config, ...alarm },
   };
 };
