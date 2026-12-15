@@ -2,7 +2,7 @@
 
 Alarms change the card border and room icon color when a sensor turns on: someone is in the room, a door is open, smoke is detected, and so on. List them under `alarms:`. Each entry watches one or more entities and has its own colors.
 
-![Occupancy](../assets/occupancy.webp)
+![Alarms: smoke taking over the card, an open door, a leak, motion, motion while away, and gas](../assets/alarms-showcase.webp)
 
 ## Overview
 
@@ -162,6 +162,8 @@ Operators: `eq` (=), `ne` (≠), `gt` (>), `gte` (≥), `lt` (<), `lte` (≤). I
 
 `conditions` hold an alarm back until something else is true too. Every condition must match. Each one names an `entity` and tests it with the same fields as above: `state`, `attribute`, `threshold` and `operator`. A condition with only an `entity` matches while that entity is on (active).
 
+![Same motion sensor: the living room shows it either way, the garage only while away](../assets/alarm-conditions.webp)
+
 Motion while nobody is home:
 
 ```yaml
@@ -197,6 +199,8 @@ While a condition fails, the alarm is skipped and the next one in the list can s
 
 Give an alarm an `icon` and the room icon swaps to it while the alarm fires, in the alarm's color. Give it a `tap_action` and tapping the room icon does that instead of its usual action. A `more-info` tap with no `entity` opens the entity that set the alarm off, so with two doors you see the one that's open.
 
+![Office before and after the door opens: the room icon becomes a door](../assets/alarm-icon-swap.webp)
+
 ```yaml
 alarms:
   - type: opening
@@ -213,6 +217,8 @@ Other actions (`navigate`, `perform-action`, ...) run as written. When the alarm
 ### Full Card
 
 `full_card: true` makes the alarm take over the whole card while it fires. The name, stats, entities and problem badge are hidden, and the room icon fills the card over a background tinted with the alarm color. Pair it with `icon` to show what's wrong at a glance. It's best kept for alarms that need attention, like smoke, gas or a leak.
+
+![Smoke alarm taking over the kitchen card](../assets/alarm-full-card.webp)
 
 ```yaml
 alarms:
@@ -264,6 +270,10 @@ alarms:
 ```
 
 ## Disable Effects
+
+By default an active alarm pulses the card border and breathes the room icon:
+
+![Border pulse and icon animation](../assets/alarm-pulse.webp)
 
 ```yaml
 alarms:

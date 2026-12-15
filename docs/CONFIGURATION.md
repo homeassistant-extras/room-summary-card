@@ -243,6 +243,8 @@ See [Problem Entity Detection](advanced/PROBLEM-ENTITY-DETECTION.md) for more de
 
 Alarms color the card border and room icon when an entity turns on. List them under `alarms:`; the first active entry wins.
 
+![Alarms](assets/alarms-showcase.webp)
+
 ```yaml
 type: custom:room-summary-card
 area: living_room

@@ -1,6 +1,6 @@
 # Alarms test dashboard — issue #359 (dynamic `alarms` list)
 #
-# One tab per topic:
+# One tab per topic (plus a clean Showcase tab for screenshots):
 #   Presets   — every preset (smoke, gas, water, opening, occupancy) + generic
 #   Priority  — list order decides the winner
 #   Colors    — `color` shorthand, specific color overrides, and `options`
@@ -30,6 +30,102 @@
 
 title: Room Summary Card Alarms Test
 views:
+  #################################################
+  # SHOWCASE — clean cards for docs / marketing screenshots
+  #################################################
+  # Real rooms, normal card settings, no toggles or labels on the cards.
+  # Drive it from the other tabs (or Developer Tools):
+  #   Smoke → kitchen takes over the card     Door → office door icon, amber
+  #   Leak  → guest bath water icon, blue     Gas  → dining room, orange
+  #   Motion → living room green; with Generic ("Away") on, garage purple too
+  - title: Showcase
+    path: showcase
+    icon: mdi:star-outline
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: kitchen
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+                icon: mdi:fire-alert
+                full_card: true
+                tap_action:
+                  action: more-info
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: office
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                icon: mdi:door-open
+                tap_action:
+                  action: more-info
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: guest_bath
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: water
+                entities:
+                  - binary_sensor.test_moisture
+                icon: mdi:water-alert
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: living_room
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+
+          # Motion only counts while "Away" (the Generic toggle) is on.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: garage
+            features:
+              - skip_climate_styles
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                color: deep-purple
+                icon: mdi:shield-alert
+                conditions:
+                  - entity: input_boolean.test_toggle
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: dining_room
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: gas
+                entities:
+                  - binary_sensor.test_gas
+                icon: mdi:gas-burner
+
   #################################################
   # PRESETS — one trigger each, default colors
   #################################################
