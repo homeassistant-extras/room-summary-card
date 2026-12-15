@@ -1,5 +1,6 @@
 import type { HassEntity } from '@homeassistant-extras/hass/ws/types';
 import type { BadgeConfig, StateConfig } from '@type/config/entity';
+import { getAttributeValue } from '@util/attribute-value';
 import { meetsStateCondition } from '@util/comparison-utils';
 
 /**
@@ -20,7 +21,7 @@ export const getMatchingBadgeState = (
   for (const stateConfig of badge.states) {
     // Determine what value to compare against
     const valueToMatch = stateConfig.attribute
-      ? String(state.attributes?.[stateConfig.attribute] ?? '')
+      ? String(getAttributeValue(state.attributes, stateConfig.attribute) ?? '')
       : state.state;
 
     const operator = stateConfig.operator || 'eq';

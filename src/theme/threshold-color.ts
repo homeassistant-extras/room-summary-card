@@ -1,4 +1,5 @@
 import type { EntityInformation } from '@type/room';
+import { getAttributeValue } from '@util/attribute-value';
 import { meetsStateCondition, meetsThreshold } from '@util/comparison-utils';
 
 /**
@@ -51,7 +52,7 @@ export const getThresholdResult = (
   for (const threshold of sortedThresholds) {
     // Determine what value to compare against
     const valueToCompare = threshold.attribute
-      ? state.attributes?.[threshold.attribute]
+      ? getAttributeValue(state.attributes, threshold.attribute)
       : state.state;
 
     const numericValue = Number.parseFloat(String(valueToCompare ?? ''));
@@ -93,7 +94,7 @@ export const getStateResult = (
   for (const stateConfig of config.states) {
     // Determine what value to compare against
     const valueToMatch = stateConfig.attribute
-      ? String(state.attributes?.[stateConfig.attribute] ?? '')
+      ? String(getAttributeValue(state.attributes, stateConfig.attribute) ?? '')
       : state.state;
 
     const operator = stateConfig.operator || 'eq';

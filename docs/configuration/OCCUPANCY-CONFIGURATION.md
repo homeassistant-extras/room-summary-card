@@ -139,6 +139,8 @@ alarms:
     color: blue
 ```
 
+Use dot notation (`specific_states.hvac_off_reason`) to compare a nested attribute. See [Nested Attributes](ENTITY-CONFIGURATION.md#nested-attributes).
+
 ### A number
 
 `threshold` compares a numeric state (or `attribute`). The default operator is `gte` (≥):

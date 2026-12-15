@@ -50,6 +50,38 @@ describe('icon.ts', () => {
       expect(el.children.length).to.equal(0);
     });
 
+    it('should set the position attribute from problem.position, defaulting to left', async () => {
+      const sensors = {
+        individual: [],
+        averaged: [],
+        problemSensors: [s('entity1', 'on')],
+        lightEntities: [],
+        ambientLightEntities: [],
+        thresholdSensors: [],
+      };
+
+      const left = await fixture(
+        renderProblemIndicator(
+          mockHass,
+          mockConfig,
+          sensors,
+          mockElement,
+        ) as TemplateResult,
+      );
+      const right = await fixture(
+        renderProblemIndicator(
+          mockHass,
+          { area: 'test', problem: { position: 'right' } },
+          sensors,
+          mockElement,
+        ) as TemplateResult,
+      );
+
+      expect(left.getAttribute('position')).to.equal('left');
+      expect(right.getAttribute('position')).to.equal('right');
+      expect(right.querySelector('.status-entities')).to.exist;
+    });
+
     it('should render text with correct number when one problem entity exists', async () => {
       const result = renderProblemIndicator(
         mockHass,

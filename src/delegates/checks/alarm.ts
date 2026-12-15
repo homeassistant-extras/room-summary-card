@@ -11,6 +11,7 @@ import type {
   Config,
 } from '@type/config';
 import type { EntityInformation } from '@type/room';
+import { getAttributeValue } from '@util/attribute-value';
 import { meetsStateCondition, meetsThreshold } from '@util/comparison-utils';
 
 /** Entity states keyed by entity_id, e.g. a subscription's `states` map. */
@@ -135,7 +136,9 @@ export const isEntityAlarmed = (
     return stateActive(entity);
   }
 
-  const value = attribute ? entity.attributes?.[attribute] : entity.state;
+  const value = attribute
+    ? getAttributeValue(entity.attributes, attribute)
+    : entity.state;
 
   if (threshold !== undefined) {
     if (value === undefined || value === null || value === '') return false;

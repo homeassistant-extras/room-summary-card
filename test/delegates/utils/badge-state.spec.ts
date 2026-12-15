@@ -87,6 +87,21 @@ describe('badge-state.ts', () => {
       expect(result).to.deep.equal(states[0]);
     });
 
+    it('should match a nested attribute using dot notation', () => {
+      const states: StateConfig[] = [
+        {
+          state: 'hvac_off_manual',
+          icon: 'mdi:hand-back-right',
+          attribute: 'specific_states.hvac_off_reason',
+        },
+      ];
+      const entity = createEntity('off', {
+        specific_states: { hvac_off_reason: 'hvac_off_manual' },
+      });
+      const result = getMatchingBadgeState(entity, createBadge(states));
+      expect(result).to.deep.equal(states[0]);
+    });
+
     it('should match entity state when attribute is not specified', () => {
       const states: StateConfig[] = [
         { state: 'heat', icon_color: 'red', icon: 'mdi:radiator' },

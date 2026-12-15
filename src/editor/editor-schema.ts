@@ -475,6 +475,26 @@ export const getMainSchemaRest = (
           },
         },
       },
+      {
+        name: 'position',
+        label: 'editor.problem.problem_position',
+        required: false,
+        selector: {
+          select: {
+            mode: 'dropdown' as const,
+            options: [
+              {
+                label: localize(hass, 'editor.problem.problem_position_left'),
+                value: 'left',
+              },
+              {
+                label: localize(hass, 'editor.problem.problem_position_right'),
+                value: 'right',
+              },
+            ],
+          },
+        },
+      },
     ],
   },
   INTERACTIONS,

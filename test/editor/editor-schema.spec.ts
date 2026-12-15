@@ -4,6 +4,7 @@ import {
   entityFeaturesSchema,
   getAlarmEntrySchema,
   getEntitiesStylesSchema,
+  getMainSchemaRest,
   getSensorsSchema,
   getSensorsSchemaRest,
 } from '@editor/editor-schema';
@@ -402,6 +403,26 @@ describe('editor-schema.ts', () => {
           },
         },
       });
+    });
+  });
+
+  describe('getMainSchemaRest', () => {
+    it('should offer display and left/right position in the problem section', () => {
+      const problem = (getMainSchemaRest(mockHass) as any[]).find(
+        (section) => section.name === 'problem',
+      );
+
+      expect(
+        problem.schema.map((field: { name: string }) => field.name),
+      ).to.deep.equal(['display', 'position']);
+      expect(problem.schema[1].label).to.equal(
+        'editor.problem.problem_position',
+      );
+      expect(
+        problem.schema[1].selector.select.options.map(
+          (o: { value: string }) => o.value,
+        ),
+      ).to.deep.equal(['left', 'right']);
     });
   });
 

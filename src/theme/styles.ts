@@ -218,6 +218,23 @@ const statusEntityStyles = css`
     display: flex;
     gap: 5px;
     align-items: center;
+    /* sit above the sensors / info area so the indicator stays clickable */
+    position: relative;
+    z-index: 2;
+    /* only the indicator itself takes clicks, never the empty container */
+    pointer-events: none;
+  }
+
+  .problems > * {
+    pointer-events: auto;
+  }
+
+  /* right-aligned: bottom of the free column next to the entities */
+  .problems[position='right'] {
+    grid-area: 4 / 3 / 4 / 3;
+    justify-self: end;
+    margin-left: 0;
+    margin-right: 10%;
   }
 
   /* scooty on upwards is slider */

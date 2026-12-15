@@ -448,6 +448,29 @@ entities:
         operator: gte
 ```
 
+### Nested Attributes
+
+`attribute` accepts dot notation to reach a value inside a nested attribute. `specific_states.hvac_off_reason` reads `attributes.specific_states.hvac_off_reason`:
+
+```yaml
+entities:
+  - entity_id: climate.living_room
+    states:
+      - state: hvac_off_manual
+        attribute: specific_states.hvac_off_reason
+        icon_color: grey
+        icon: mdi:hand-back-right
+    thresholds:
+      - threshold: 20
+        attribute: battery.level
+        icon_color: red
+        operator: lte
+```
+
+If an attribute name itself contains a dot, that exact name is used first. A missing step in the path counts as an empty value, the same as a missing attribute.
+
+This applies to `states`, `thresholds`, badge `states` and `alarms`. The display `attribute` (what an entity shows instead of its state) only reads top-level attributes.
+
 For theme color names and advanced customization, see [Entity Color Configuration](ENTITY-COLOR-CONFIGURATION.md).
 
 ![States](../assets/states.webp)

@@ -321,6 +321,22 @@ entities:
 
 **Note**: When using attributes, numeric values must be quoted as strings (e.g., `'100'` instead of `100`).
 
+Use dot notation to match a nested attribute. This reads `attributes.specific_states.hvac_off_reason`:
+
+```yaml
+entities:
+  - entity_id: climate.living_room
+    badges:
+      - position: top_right
+        states:
+          - state: hvac_off_manual
+            attribute: specific_states.hvac_off_reason
+            icon: mdi:hand-back-right
+            icon_color: grey
+```
+
+See [Nested Attributes](ENTITY-CONFIGURATION.md#nested-attributes) for how dotted names are resolved.
+
 ### Operator Support
 
 Badge state configurations support comparison operators (`eq` for equal, `ne` for not equal), just like entity state configurations:

@@ -53,6 +53,9 @@ export interface Config {
   problem?: {
     /** Display mode for problem indicator */
     display?: 'always' | 'active_only' | 'never';
+
+    /** Which side of the card the problem indicator sits on (default: left) */
+    position?: 'left' | 'right';
   };
 
   /** Array of sensor entity IDs or sensor configurations to display in the label area */

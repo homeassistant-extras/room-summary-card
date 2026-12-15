@@ -28,6 +28,7 @@ export const renderProblemIndicator = (
 
   const problemExists = problemSensors.some((sensor) => stateActive(sensor));
   const problemDisplay = config.problem?.display ?? 'always';
+  const problemPosition = config.problem?.position ?? 'left';
 
   // Determine if we should show the problem indicator
   let shouldShowIndicator = false;
@@ -37,7 +38,7 @@ export const renderProblemIndicator = (
     shouldShowIndicator = problemSensors.length > 0 && problemExists;
   }
 
-  return html`<div class="problems">
+  return html`<div class="problems" position=${problemPosition}>
     ${
       shouldShowIndicator
         ? html`<span

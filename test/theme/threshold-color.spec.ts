@@ -549,6 +549,22 @@ describe('threshold-color.ts', () => {
       });
     });
 
+    it('should match threshold on a nested attribute using dot notation', () => {
+      const thresholds: ThresholdConfig[] = [
+        {
+          threshold: 20,
+          attribute: 'battery.level',
+          icon_color: 'red',
+          operator: 'lte',
+        },
+      ];
+      const entity: EntityInformation = {
+        config: { entity_id: 'sensor.phone', thresholds },
+        state: s('sensor', 'phone', 'ok', { battery: { level: 15 } }),
+      };
+      expect(getThresholdResult(entity)?.color).to.equal('red');
+    });
+
     it('should not match threshold when attribute value is below threshold', () => {
       const thresholds: ThresholdConfig[] = [
         {

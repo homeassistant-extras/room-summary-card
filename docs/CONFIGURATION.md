@@ -223,6 +223,7 @@ type: custom:room-summary-card
 area: living_room
 problem:
   display: active_only # Options: always, active_only, never
+  position: right # Options: left (default), right
 ```
 
 **Display Modes:**
@@ -230,6 +231,11 @@ problem:
 - `always` (default) - Shows indicator at all times (green when no problems, red when problems active)
 - `active_only` - Only shows indicator when problems are active (hides green circle)
 - `never` - Completely hides the problem indicator (mold indicator still shows if configured)
+
+**Position:**
+
+- `left` (default) - Bottom-left corner, under the room icon
+- `right` - Bottom-right, next to the entities column. Handy when stacked sensors crowd the left side
 
 **Interactive Features:**
 

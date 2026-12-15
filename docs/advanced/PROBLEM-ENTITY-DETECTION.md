@@ -91,6 +91,20 @@ problem:
   display: always
 ```
 
+### Problem Indicator Position
+
+The indicator sits in the bottom-left corner by default. Use `problem.position` to move it to the bottom-right, next to the entities column. That helps when a lot of sensors (especially `sensor_layout: stacked`) fill the left side of a small card:
+
+```yaml
+type: custom:room-summary-card
+area: living_room
+problem:
+  display: active_only
+  position: right # Options: left (default), right
+```
+
+The indicator always renders above the sensors, so it stays clickable either way.
+
 ### Mold Indicator
 
 The mold indicator appears in the bottom left area near problem entities and provides:

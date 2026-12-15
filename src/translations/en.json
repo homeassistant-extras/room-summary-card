@@ -187,7 +187,10 @@
       "problem_display": "Display",
       "problem_display_always": "Always",
       "problem_display_active_only": "Active Problems Only",
-      "problem_display_never": "Never"
+      "problem_display_never": "Never",
+      "problem_position": "Position",
+      "problem_position_left": "Left",
+      "problem_position_right": "Right"
     },
     "styles": {
       "styles": "Styles",
