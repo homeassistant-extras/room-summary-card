@@ -54,30 +54,4 @@ export const styles = css`
     width: 100%;
     height: 100%;
   }
-
-  /* Alarm styling: map the active alarm onto the generic --icon-alarm-*
-     variables consumed by room-background-image's layers. */
-  :host([room][alarm]) .icon {
-    --icon-alarm-transition: all 0.3s ease;
-  }
-
-  :host([room][alarm='smoke']) .icon {
-    --icon-alarm-animation: var(--smoke-icon-animation);
-    --icon-alarm-color: var(--smoke-icon-color);
-  }
-
-  :host([room][alarm='gas']) .icon {
-    --icon-alarm-animation: var(--gas-icon-animation);
-    --icon-alarm-color: var(--gas-icon-color);
-  }
-
-  :host([room][alarm='water']) .icon {
-    --icon-alarm-animation: var(--water-icon-animation);
-    --icon-alarm-color: var(--water-icon-color);
-  }
-
-  :host([room][alarm='occupied']) .icon {
-    --icon-alarm-animation: var(--occupancy-icon-animation);
-    --icon-alarm-color: var(--occupancy-icon-color);
-  }
 `;

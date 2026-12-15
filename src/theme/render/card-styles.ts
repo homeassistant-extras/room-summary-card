@@ -1,11 +1,5 @@
 import { styleMap } from 'lit/directives/style-map.js';
 
-import {
-  getGasCssVars,
-  getOccupancyCssVars,
-  getSmokeCssVars,
-  getWaterCssVars,
-} from '@delegates/checks/occupancy';
 import type { ClimateThresholds } from '@delegates/checks/thresholds';
 import { hasFeature } from '@homeassistant-extras/hass/common/config/feature';
 import { stateActive } from '@homeassistant-extras/hass/common/entity/state_active';
@@ -23,12 +17,11 @@ import { getRgbColor } from '../get-rgb';
 
 /**
  * Generates a style map for a card component based on the current Home Assistant theme,
- * entity state, configuration, optional background image, occupancy state, smoke detection, and climate thresholds.
+ * entity state, configuration, optional background image, and climate thresholds.
  *
  * @param hass - The Home Assistant instance containing theme and state information.
  * @param config - The configuration object for the card.
  * @param entity - The entity information, including its current state.
- * @param alarm - Current alarm state: 'smoke', 'gas', 'water', 'occupied', or undefined.
  * @param isActive - Whether the room is considered active (for styling).
  * @param thresholds - Climate threshold results containing hot/humid flags and custom colors.
  * @param ambientLightEntities - (Optional) Array of ambient light entity states for background color.
@@ -38,7 +31,6 @@ export const renderCardStyles = (
   hass: HomeAssistant,
   config: Config,
   entity: EntityInformation,
-  alarm?: 'smoke' | 'gas' | 'water' | 'occupied',
   isActive: boolean = false,
   thresholds?: ClimateThresholds,
   ambientLightEntities?: EntityState[],
@@ -68,17 +60,6 @@ export const renderCardStyles = (
   }
 
   const skipStyles = hasFeature(config, 'skip_entity_styles');
-  // Get alarm CSS vars based on current alarm state
-  let alarmVars: Record<string, string> = {};
-  if (alarm === 'smoke') {
-    alarmVars = getSmokeCssVars(true, config.smoke);
-  } else if (alarm === 'gas') {
-    alarmVars = getGasCssVars(true, config.gas);
-  } else if (alarm === 'water') {
-    alarmVars = getWaterCssVars(true, config.water);
-  } else if (alarm === 'occupied') {
-    alarmVars = getOccupancyCssVars(true, config.occupancy);
-  }
 
   // Use ambient light's state for color if active, otherwise use entity's state
   const stateForColor = activeAmbientLight || state;
@@ -108,7 +89,6 @@ export const renderCardStyles = (
     '--background-color-card': backgroundColorCard,
     '--state-color-card-theme': themeOverride,
     '--background-filter': filter,
-    ...alarmVars,
     ...thresholdVars,
     ...config.styles?.card,
   });

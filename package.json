@@ -1,6 +1,6 @@
 {
   "name": "room-summary-card",
-  "version": "2.6.0",
+  "version": "3.0.0",
   "author": {
     "name": "Patrick Masters",
     "url": "https://curiouscat.consulting/projects/ha-room-summary-card?utm_source=github-room-summary-card&utm_medium=package-metadata&utm_campaign=oss-presence&utm_content=author-url"
@@ -49,14 +49,14 @@
     "@parcel/transformer-inline-string": "^2.16.4",
     "@playwright/test": "^1.66.0",
     "@testing-library/dom": "^10.4.2",
-    "@trivago/prettier-plugin-sort-imports": "^6.1.2",
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
     "@types/chai": "^5.2.3",
     "@types/jsdom": "^30.0.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.12",
     "@types/sinon": "^22.0.2",
     "chai": "^6.3.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-lit": "^2.4.0",
     "eslint-plugin-wc": "^3.1.1",
     "globals": "^17.15.0",
@@ -78,6 +78,6 @@
     "async-memoize-one": "^1.2.5",
     "fast-deep-equal": "^3.1.3",
     "lit": "^3.3.3",
-    "memoize-one": "^6.0.0"
+    "memoize-one": "^7.0.0"
   }
 }

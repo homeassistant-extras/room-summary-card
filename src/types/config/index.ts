@@ -81,16 +81,38 @@ export interface Config {
     | 'bar'
     | 'bar-filled';
 
-  /** Occupancy detection configuration */
+  /**
+   * Alarms that style the card border and room icon, in priority order: the
+   * first entry with an active entity wins.
+   */
+  alarms?: AlarmEntry[];
+
+  /**
+   * Occupancy detection configuration
+   *
+   * @deprecated Use an `alarms` entry with `type: occupancy`. Still works; checked after `alarms`.
+   */
   occupancy?: AlarmConfig;
 
-  /** Smoke detection configuration */
+  /**
+   * Smoke detection configuration
+   *
+   * @deprecated Use an `alarms` entry with `type: smoke`. Still works; checked after `alarms`.
+   */
   smoke?: AlarmConfig;
 
-  /** Gas detection configuration */
+  /**
+   * Gas detection configuration
+   *
+   * @deprecated Use an `alarms` entry with `type: gas`. Still works; checked after `alarms`.
+   */
   gas?: AlarmConfig;
 
-  /** Water detection configuration */
+  /**
+   * Water detection configuration
+   *
+   * @deprecated Use an `alarms` entry with `type: water`. Still works; checked after `alarms`.
+   */
   water?: AlarmConfig;
 
   /** Custom thresholds for temperature and humidity */
@@ -198,21 +220,67 @@ export type Features =
   | 'hide_hidden_entities';
 
 /**
- * @file Occupancy Configuration Types
- * @description TypeScript type definitions for occupancy detection features.
+ * Built-in alarm kinds. Each sets a default color; leaving `type` off makes a
+ * generic alarm in the theme's primary color.
  */
+export type AlarmPreset = 'smoke' | 'gas' | 'water' | 'occupancy' | 'opening';
 
 /**
- * Configuration for occupancy-based visual indicators
+ * How an entity is tested, shared by alarm triggers and conditions. With no
+ * `state` or `threshold`, the entity matches while it is active (on, open,
+ * home, ...).
  */
-export interface AlarmConfig {
-  /** Entity IDs for motion/occupancy sensors (required) */
+export interface AlarmMatch {
+  /**
+   * Fire when the state (or `attribute`) equals this value, or any value in
+   * the list. With `operator: ne`, fire when it equals none of them.
+   */
+  state?: string | string[];
+
+  /**
+   * Fire when the numeric state (or `attribute`) meets this threshold, using
+   * `operator` (default `gte`).
+   */
+  threshold?: number;
+
+  /** Compare this attribute instead of the entity state */
+  attribute?: string;
+
+  /**
+   * How `state` (`eq` default, `ne`) or `threshold` (`gte` default, `gt`,
+   * `lt`, `lte`, `eq`) is compared
+   */
+  operator?: ComparisonOperator;
+}
+
+/**
+ * Something else that must be true for an alarm to fire, e.g. "nobody home".
+ */
+export interface AlarmCondition extends AlarmMatch {
+  /** Entity to test */
+  entity: string;
+}
+
+/**
+ * Configuration for alarm-based visual indicators
+ */
+export interface AlarmConfig extends AlarmMatch {
+  /**
+   * Entities that trigger the alarm (required). Any one of them matching is
+   * enough.
+   */
   entities: string[];
 
-  /** Color for card border when occupied */
+  /** The alarm only fires while every condition matches */
+  conditions?: AlarmCondition[];
+
+  /** Color for both the card border and the room icon (shorthand) */
+  color?: string;
+
+  /** Color for card border when the alarm is active (overrides `color`) */
   card_border_color?: string;
 
-  /** Color for room icon background when occupied */
+  /** Color for room icon background when the alarm is active (overrides `color`) */
   icon_color?: string;
 
   /** Array of features to disable */
@@ -222,6 +290,29 @@ export interface AlarmConfig {
     | 'disable_icon_styles'
     | 'disable_icon_animation'
   )[];
+}
+
+/**
+ * One entry of the `alarms` list
+ */
+export interface AlarmEntry extends AlarmConfig {
+  /** Preset that supplies the default color; omit for a generic alarm */
+  type?: AlarmPreset;
+
+  /** Room icon to show while this alarm fires */
+  icon?: string;
+
+  /**
+   * Room icon tap action while this alarm fires. Without an `entity`, it
+   * acts on the entity that fired (e.g. `more-info` opens that door).
+   */
+  tap_action?: ActionConfig;
+
+  /**
+   * While this alarm fires, the card shows only the room icon, filling the
+   * card over a background tinted with the alarm color
+   */
+  full_card?: boolean;
 }
 
 /**

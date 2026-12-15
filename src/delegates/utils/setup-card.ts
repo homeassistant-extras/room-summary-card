@@ -1,10 +1,4 @@
 import {
-  getGasState,
-  getOccupancyState,
-  getSmokeState,
-  getWaterState,
-} from '@delegates/checks/occupancy';
-import {
   climateThresholds,
   type ClimateThresholds,
 } from '@delegates/checks/thresholds';
@@ -27,7 +21,6 @@ export interface RoomProperties {
   isIconActive: boolean;
   thresholds: ClimateThresholds;
   flags: {
-    alarm?: 'smoke' | 'gas' | 'water' | 'occupied';
     dark: boolean;
     frostedGlass: boolean;
   };
@@ -57,10 +50,6 @@ export const getRoomProperties = (
   const roomEntity = getRoomEntity(hass, config);
   const sensors = getSensors(hass, config);
   const thresholds = climateThresholds(config, sensors);
-  const smokeDetected = getSmokeState(hass, config.smoke);
-  const gasDetected = getGasState(hass, config.gas);
-  const waterDetected = getWaterState(hass, config.water);
-  const occupied = getOccupancyState(hass, config.occupancy);
 
   // Calculate if room entity is active
   const roomEntityActive = roomEntity.state && stateActive(roomEntity.state);
@@ -81,18 +70,6 @@ export const getRoomProperties = (
   // isIconActive: room entity OR any regular light (NOT ambient) - used for icon styling
   const isIconActive = roomEntityActive || regularLightActive;
 
-  // Determine alarm state with priority: Smoke > Gas > Water > Occupancy
-  let alarm: 'smoke' | 'gas' | 'water' | 'occupied' | undefined;
-  if (smokeDetected) {
-    alarm = 'smoke';
-  } else if (gasDetected) {
-    alarm = 'gas';
-  } else if (waterDetected) {
-    alarm = 'water';
-  } else if (occupied) {
-    alarm = 'occupied';
-  }
-
   // Get the view theme (falls back to global theme if not set)
   const viewTheme = getViewTheme(element, hass);
 
@@ -107,7 +84,6 @@ export const getRoomProperties = (
     isIconActive,
     thresholds,
     flags: {
-      alarm,
       dark: hass.themes.darkMode,
       frostedGlass,
     },

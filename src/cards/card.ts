@@ -18,11 +18,17 @@ import {
 import { property, state } from 'lit/decorators.js';
 
 import { renderProblemIndicator, renderRoomIcon } from '@/html/icon';
+import '@cards/components/room-alarm/room-alarm';
 import '@cards/components/room-background-image/room-background-image';
 import {
   actionHandler,
   handleClickAction,
 } from '@delegates/action-handler-delegate';
+import {
+  applyAlarmToRoomEntity,
+  getAlarmRoomIcon,
+  type AlarmRoomIcon,
+} from '@delegates/checks/alarm';
 import type { ClimateThresholds } from '@delegates/checks/thresholds';
 import { mergeActions } from '@delegates/utils/merge-actions';
 import { getRoomProperties } from '@delegates/utils/setup-card';
@@ -34,6 +40,7 @@ import { info } from '@html/info';
 import { renderHorizontalSlider } from '@html/render-horizontal-slider';
 import { renderCardStyles } from '@theme/render/card-styles';
 import { styles } from '@theme/styles';
+import type { RoomAlarmChangedEvent } from '@type/alarm';
 import type { Config } from '@type/config';
 import type { EntityInformation, RoomInformation } from '@type/room';
 import type { SensorData } from '@type/sensor';
@@ -86,6 +93,12 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
   private _thresholds!: ClimateThresholds;
 
   /**
+   * Icon and tap action of the active alarm, when it sets either
+   */
+  @state()
+  private _alarmRoomIcon?: AlarmRoomIcon;
+
+  /**
    * Flags for various states
    */
   @property({ type: Boolean, reflect: true })
@@ -94,8 +107,6 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
   private hot!: boolean;
   @property({ type: Boolean, reflect: true })
   private humid!: boolean;
-  @property({ type: String, reflect: true })
-  private alarm?: 'smoke' | 'gas' | 'water' | 'occupied';
   @property({ type: Boolean, reflect: true, attribute: 'skip-mold-styles' })
   private skipMoldStyles!: boolean;
 
@@ -160,10 +171,9 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
       isActive,
       isIconActive,
       thresholds,
-      flags: { alarm, dark, frostedGlass },
+      flags: { dark, frostedGlass },
     } = getRoomProperties(hass, this._config, this);
 
-    this.alarm = alarm;
     this.dark = dark;
     this.frostedGlass = frostedGlass;
     this._isActive = isActive;
@@ -213,6 +223,37 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
     }
   }
 
+  /**
+   * Applies the alarm resolved by `room-alarm` straight onto the host: the
+   * `alarm` attribute and the `--alarm-*` variables are all the card and icon
+   * styles key on, so colors change without a re-render. Only an alarm's own
+   * `icon` or `tap_action` is kept as state, to swap the room icon.
+   */
+  private _handleAlarmChanged(ev: RoomAlarmChangedEvent): void {
+    const { alarm, vars } = ev.detail;
+
+    // Only an alarm with its own icon or tap action re-renders the room icon.
+    const alarmRoomIcon = getAlarmRoomIcon(ev.detail);
+    if (!equal(alarmRoomIcon, this._alarmRoomIcon)) {
+      this._alarmRoomIcon = alarmRoomIcon;
+    }
+
+    if (alarm) {
+      this.setAttribute('alarm', alarm);
+    } else {
+      this.removeAttribute('alarm');
+    }
+    this.toggleAttribute('alarm-full-card', !!ev.detail.full_card);
+
+    for (const [name, value] of Object.entries(vars)) {
+      if (value === undefined) {
+        this.style.removeProperty(name);
+      } else {
+        this.style.setProperty(name, value);
+      }
+    }
+  }
+
   // card configuration
   static getConfigElement() {
     return document.createElement('room-summary-card-editor');
@@ -256,12 +297,11 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
 
     const roomEntity = renderRoomIcon(
       this._hass,
-      this._roomEntity,
+      applyAlarmToRoomEntity(this._roomEntity, this._alarmRoomIcon),
       this._config,
       {
         isMainRoomEntity: true,
         isActive: this._isIconActive,
-        alarm: this.alarm,
       },
     );
 
@@ -269,7 +309,6 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
       this._hass,
       this._config,
       this._roomEntity,
-      this.alarm,
       this._isActive,
       this._thresholds,
       this._sensors?.ambientLightEntities,
@@ -291,6 +330,12 @@ export class RoomSummaryCard extends HassConfigMixin<typeof LitElement, Config>(
           .hass=${this._hass}
           .config=${this._config}
         ></room-background-image>
+
+        <room-alarm
+          .hass=${this._hass}
+          .config=${this._config}
+          @room-alarm-changed=${this._handleAlarmChanged}
+        ></room-alarm>
 
         <div class="grid">
           ${info(

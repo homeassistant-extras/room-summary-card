@@ -78,10 +78,11 @@ area: dining_room
 ```yaml
 type: custom:room-summary-card
 area: living_room
-occupancy:
-  entities:
-    - binary_sensor.living_room_motion
-    - binary_sensor.living_room_occupancy
+alarms:
+  - type: occupancy
+    entities:
+      - binary_sensor.living_room_motion
+      - binary_sensor.living_room_occupancy
 ```
 
 ## Sensor Layouts

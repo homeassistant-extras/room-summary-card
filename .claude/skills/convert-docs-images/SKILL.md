@@ -11,6 +11,7 @@ description: >-
 Cross-agent policy also lives in root [`AGENTS.md`](../../../AGENTS.md) (Claude Code + Cursor). This skill is mirrored under `.claude/skills/convert-docs-images/` and `.cursor/skills/convert-docs-images/`.
 
 Enforcement hooks (block committing PNG/GIF under marketing asset dirs):
+
 - Cursor: `.cursor/hooks.json` + `.cursor/hooks/block-docs-raster.sh`
 - Claude Code: `.claude/settings.json` + `.claude/hooks/block-docs-raster.sh`
 
@@ -46,7 +47,7 @@ Dry-run:
 
 ## Defaults
 
-| Source | Encoder | Flags |
-|--------|---------|-------|
-| PNG/JPG | `cwebp` | `-near_lossless 40 -metadata icc -m 6` |
-| GIF | `gif2webp` | `-q 80 -m 4 -mt -mixed` (animated WebP) |
+| Source  | Encoder    | Flags                                   |
+| ------- | ---------- | --------------------------------------- |
+| PNG/JPG | `cwebp`    | `-near_lossless 40 -metadata icc -m 6`  |
+| GIF     | `gif2webp` | `-q 80 -m 4 -mt -mixed` (animated WebP) |

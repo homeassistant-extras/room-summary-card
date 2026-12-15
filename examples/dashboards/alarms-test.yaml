@@ -1,0 +1,953 @@
+# Alarms test dashboard — issue #359 (dynamic `alarms` list)
+#
+# One tab per topic (plus a clean Showcase tab for screenshots):
+#   Presets   — every preset (smoke, gas, water, opening, occupancy) + generic
+#   Priority  — list order decides the winner
+#   Colors    — `color` shorthand, specific color overrides, and `options`
+#   Matching  — state / attribute / threshold matching (sun.sun for attributes)
+#   Conditions — only fire while other entities match (Generic toggle = "Away")
+#   Icon & tap — room icon and tap action while an alarm fires
+#   Full card  — alarm takes over the whole card (toggles on a separate card)
+#   Legacy    — deprecated `occupancy`/`smoke`/`gas`/`water` props, alone and
+#               mixed with `alarms` (alarms entries win)
+#
+# Every card carries its own trigger toggle(s) as entity icons: tap an icon to
+# flip the helper. The card name says what should happen ("Door → amber").
+# Toggles are shared, so flipping Door on one card flips it on all of them.
+#
+# Test entities ("Device Card Test" MQTT device, driven by helpers):
+#   binary_sensor.test_smoke     ← input_boolean.test_toggle_2 (smoke)
+#   binary_sensor.test_gas       ← input_boolean.test_toggle_3 (gas)
+#   binary_sensor.test_moisture  ← input_boolean.test_toggle_4 (moisture)
+#   binary_sensor.test_door      ← input_boolean.test_toggle_5 (door)
+#   binary_sensor.test_motion    ← input_boolean.test_toggle_6 (motion)
+#   input_boolean.test_toggle    — used directly for the generic alarm
+# Defined in integrations/mqtt_testing_device.yaml, synced by
+# automations/mqtt/sync_testing_device.yaml.
+#
+# YAML anchors (&name / *name) keep one copy of the links, features and each toggle.
+# The anchors are defined the first time they are used (Presets tab).
+
+title: Room Summary Card Alarms Test
+views:
+  #################################################
+  # SHOWCASE — clean cards for docs / marketing screenshots
+  #################################################
+  # Real rooms, normal card settings, no toggles or labels on the cards.
+  # Drive it from the other tabs (or Developer Tools):
+  #   Smoke → kitchen takes over the card     Door → office door icon, amber
+  #   Leak  → guest bath water icon, blue     Gas  → dining room, orange
+  #   Motion → living room green; with Generic ("Away") on, garage purple too
+  - title: Showcase
+    path: showcase
+    icon: mdi:star-outline
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: kitchen
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+                icon: mdi:fire-alert
+                full_card: true
+                tap_action:
+                  action: more-info
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: office
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                icon: mdi:door-open
+                tap_action:
+                  action: more-info
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: guest_bath
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: water
+                entities:
+                  - binary_sensor.test_moisture
+                icon: mdi:water-alert
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: living_room
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+
+          # Motion only counts while "Away" (the Generic toggle) is on.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: garage
+            features:
+              - skip_climate_styles
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                color: deep-purple
+                icon: mdi:shield-alert
+                conditions:
+                  - entity: input_boolean.test_toggle
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 12
+            area: dining_room
+            features:
+              - skip_climate_styles
+            alarms:
+              - type: gas
+                entities:
+                  - binary_sensor.test_gas
+                icon: mdi:gas-burner
+
+  #################################################
+  # PRESETS — one trigger each, default colors
+  #################################################
+  - title: Presets
+    path: presets
+    icon: mdi:palette
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Presets (default colors)'
+            heading_style: title
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Smoke → red'
+            features: &features
+              - skip_climate_styles
+              - exclude_default_entities
+              - show_entity_labels
+            entities:
+              - &smoke
+                entity_id: input_boolean.test_toggle_2
+                label: Smoke
+                icon: mdi:smoke-detector-variant
+            alarms:
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Gas → orange'
+            features: *features
+            entities:
+              - &gas
+                entity_id: input_boolean.test_toggle_3
+                label: Gas
+                icon: mdi:gas-burner
+            alarms:
+              - type: gas
+                entities:
+                  - binary_sensor.test_gas
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: guest_bath
+            area_name: 'Leak → blue'
+            features: *features
+            entities:
+              - &leak
+                entity_id: input_boolean.test_toggle_4
+                label: Leak
+                icon: mdi:water-alert
+            alarms:
+              - type: water
+                entities:
+                  - binary_sensor.test_moisture
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Door → amber'
+            features: *features
+            entities:
+              - &door
+                entity_id: input_boolean.test_toggle_5
+                label: Door
+                icon: mdi:door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: dining_room
+            area_name: 'Motion → green'
+            features: *features
+            entities:
+              - &motion
+                entity_id: input_boolean.test_toggle_6
+                label: Motion
+                icon: mdi:motion-sensor
+            alarms:
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+
+          # No type → generic, primary color; any entity (an input_boolean here)
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Generic → primary'
+            features: *features
+            entities:
+              - &generic
+                entity_id: input_boolean.test_toggle
+                label: Generic
+                icon: mdi:toggle-switch
+            alarms:
+              - entities:
+                  - input_boolean.test_toggle
+
+      # Links to the other room-summary-card test dashboards (lovelace.yaml).
+      - &links
+        type: grid
+        column_span: 4
+        cards:
+          - type: markdown
+            text_only: true
+            content: >-
+              **Other tests:**
+              [Action handling](/rsc-action-handling-test) ·
+              [Background image](/rsc-background-image-test) ·
+              [Background opacity](/rsc-background-opacity-test) ·
+              [Card border](/rsc-card-border-test) ·
+              [Entity wrap](/rsc-entity-wrap-test)
+
+  #################################################
+  # PRIORITY — list order decides the winner
+  #################################################
+  - title: Priority
+    path: priority
+    icon: mdi:sort-numeric-ascending
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Priority = list order (turn on Motion, then Door, then Smoke)'
+            heading_style: title
+
+          # Mirrors the office card: smoke > door > occupancy.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Smoke first: green → amber → red'
+            features: *features
+            entities:
+              - *motion
+              - *door
+              - *smoke
+            alarms:
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+
+          # Same three sensors, reversed.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Motion first: stays green'
+            features: *features
+            entities:
+              - *motion
+              - *door
+              - *smoke
+            alarms:
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+
+          # Two generic entries with different colors — proves the card
+          # re-styles even when the `alarm` attribute stays "alarm".
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Generic → purple, Door only → teal'
+            features: *features
+            entities:
+              - *generic
+              - *door
+            alarms:
+              - entities:
+                  - input_boolean.test_toggle
+                color: purple
+              - entities:
+                  - binary_sensor.test_door
+                color: teal
+
+      - *links
+
+  #################################################
+  # COLORS & OPTIONS — all driven by the Door trigger
+  #################################################
+  - title: Colors
+    path: colors
+    icon: mdi:format-color-fill
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Colors & options (turn on Door)'
+            heading_style: title
+
+          # `color` shorthand sets border + icon together
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'color → pink border + icon'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                color: pink
+
+          # Specific colors win over the shorthand (pink is ignored)
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Overrides → green border, red icon'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                color: pink
+                card_border_color: '#00E676'
+                icon_color: red
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Icon only → no border'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                options:
+                  - disabled_card_styles
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Border only → plain icon'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                options:
+                  - disable_icon_styles
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'No animations → amber, no pulse'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                options:
+                  - disabled_card_styles_animation
+                  - disable_icon_animation
+
+      - *links
+
+  #################################################
+  # MATCHING — state, attribute, threshold
+  #################################################
+  - title: Matching
+    path: matching
+    icon: mdi:filter-cog-outline
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Match a state or value'
+            heading_style: title
+
+          # Inverted: lights up while the door is CLOSED.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Door closed → amber'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                state: 'off'
+
+          # ne: lights up while the generic toggle is anything but on.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Generic off → purple'
+            features: *features
+            entities:
+              - *generic
+            alarms:
+              - entities:
+                  - input_boolean.test_toggle
+                state: 'on'
+                operator: ne
+                color: purple
+
+          # List: either sensor matching any value in the list.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Smoke or Gas → deep orange'
+            features: *features
+            entities:
+              - *smoke
+              - *gas
+            alarms:
+              - entities:
+                  - binary_sensor.test_smoke
+                  - binary_sensor.test_gas
+                state:
+                  - 'on'
+                color: deep-orange
+
+          # The sun cards have no toggle: check sun.sun in Developer Tools →
+          # States for `rising` and `elevation`.
+
+          # Attribute: sun.sun `rising` is true in the morning, false after noon.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Sun rising (morning) → amber'
+            features: *features
+            alarms:
+              - entities:
+                  - sun.sun
+                attribute: rising
+                state: 'true'
+                color: amber
+
+          # Threshold on an attribute: sun below the horizon.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: dining_room
+            area_name: 'Sun down (night) → indigo'
+            features: *features
+            alarms:
+              - entities:
+                  - sun.sun
+                attribute: elevation
+                threshold: 0
+                operator: lt
+                color: indigo
+
+          # Threshold that never fires: elevation can't reach 100.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: guest_bath
+            area_name: 'Elevation ≥ 100 → never'
+            features: *features
+            alarms:
+              - entities:
+                  - sun.sun
+                attribute: elevation
+                threshold: 100
+
+      - *links
+
+  #################################################
+  # CONDITIONS — only fire while something else is true
+  #################################################
+  # The Generic toggle (input_boolean.test_toggle) stands in for "Away".
+  - title: Conditions
+    path: conditions
+    icon: mdi:check-decagram-outline
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Only fire while every condition matches'
+            heading_style: title
+
+          # #161: motion while nobody is home.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Motion + Away → red'
+            features: *features
+            entities:
+              - *motion
+              - &away
+                entity_id: input_boolean.test_toggle
+                label: Away
+                icon: mdi:home-export-outline
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                color: red
+                conditions:
+                  - entity: input_boolean.test_toggle
+
+          # Condition with state + ne: door only matters while home.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Door + not Away → amber'
+            features: *features
+            entities:
+              - *door
+              - *away
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                conditions:
+                  - entity: input_boolean.test_toggle
+                    state: 'on'
+                    operator: ne
+
+          # Held back → the next alarm shows. Away off → green, Away on → red.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: dining_room
+            area_name: 'Motion: Away → red, home → green'
+            features: *features
+            entities:
+              - *motion
+              - *away
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                color: red
+                conditions:
+                  - entity: input_boolean.test_toggle
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+
+          # Two conditions (AND), one on an attribute: Away and after dark.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Motion + Away + night → purple'
+            features: *features
+            entities:
+              - *motion
+              - *away
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                color: purple
+                conditions:
+                  - entity: input_boolean.test_toggle
+                  - entity: sun.sun
+                    attribute: elevation
+                    threshold: 0
+                    operator: lt
+
+          # A condition entity that doesn't exist counts as failed.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Missing condition entity → never'
+            features: *features
+            entities:
+              - *motion
+            alarms:
+              - entities:
+                  - binary_sensor.test_motion
+                conditions:
+                  - entity: input_boolean.does_not_exist
+
+      - *links
+
+  #################################################
+  # ICON & TAP — show what fired
+  #################################################
+  - title: Icon & tap
+    path: icon-tap
+    icon: mdi:gesture-tap
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Room icon and tap while the alarm fires'
+            heading_style: title
+
+          # Icon swaps to a door while Door is on; tap opens binary_sensor.test_door.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Door → door icon, tap opens door'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                icon: mdi:door-open
+                tap_action:
+                  action: more-info
+
+          # Two triggers: tap opens whichever one fired (Smoke wins when both on).
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Smoke or Gas → tap opens the one on'
+            features: *features
+            entities:
+              - *smoke
+              - *gas
+            alarms:
+              - entities:
+                  - binary_sensor.test_smoke
+                  - binary_sensor.test_gas
+                color: red
+                icon: mdi:fire-alert
+                tap_action:
+                  action: more-info
+
+          # Each alarm brings its own icon: Motion → walk, Door → door.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Door first, then Motion: icon follows'
+            features: *features
+            entities:
+              - *door
+              - *motion
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                icon: mdi:door-open
+              - type: occupancy
+                entities:
+                  - binary_sensor.test_motion
+                icon: mdi:walk
+
+          # Named entity: tap opens the Generic toggle, not the door.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Door → tap opens Generic (named)'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                tap_action:
+                  action: more-info
+                  entity: input_boolean.test_toggle
+
+          # No icon/tap: room icon and tap stay as they are.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: dining_room
+            area_name: 'Door → color only (icon unchanged)'
+            features: *features
+            entities:
+              - *door
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+
+      - *links
+
+  #################################################
+  # FULL CARD — alarm takes over the whole card
+  #################################################
+  - title: Full card
+    path: full-card
+    icon: mdi:fullscreen
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Full card (toggles on the first card, it never takes over)'
+            heading_style: title
+
+          # Toggles only: full-card mode hides a card's own entity icons.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: living_room
+            area_name: 'Toggles'
+            features: *features
+            entities:
+              - *smoke
+              - *gas
+              - *leak
+              - *door
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Smoke → full card, fire icon, red'
+            features: *features
+            alarms:
+              - type: smoke
+                entities:
+                  - binary_sensor.test_smoke
+                icon: mdi:fire-alert
+                full_card: true
+                tap_action:
+                  action: more-info
+
+          # No icon: the room's own icon fills the card.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: guest_bath
+            area_name: 'Leak → full card, room icon, blue'
+            features: *features
+            alarms:
+              - type: water
+                entities:
+                  - binary_sensor.test_moisture
+                full_card: true
+
+          # Two alarms: Gas takes over, Door only colors the border.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Gas → full card; Door → border only'
+            features: *features
+            alarms:
+              - type: gas
+                entities:
+                  - binary_sensor.test_gas
+                icon: mdi:gas-burner
+                full_card: true
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+
+          # No border styles: the tint falls back to the icon color.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Door → full card, no border, pink'
+            features: *features
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+                icon: mdi:door-open
+                color: pink
+                full_card: true
+                options:
+                  - disabled_card_styles
+
+      - *links
+
+  #################################################
+  # LEGACY — deprecated props still work
+  #################################################
+  - title: Legacy
+    path: legacy
+    icon: mdi:history
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 'Legacy props (deprecated)'
+            heading_style: title
+
+          # Old style: door borrowing the gas slot (the shed card).
+          # Should look exactly like it did before the update.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: garage
+            area_name: 'Door on gas slot → orange'
+            features: *features
+            entities:
+              - *door
+            gas:
+              entities:
+                - binary_sensor.test_door
+
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: kitchen
+            area_name: 'Old order: smoke > gas > leak > motion'
+            features: *features
+            entities:
+              - *smoke
+              - *gas
+              - *leak
+              - *motion
+            occupancy:
+              entities:
+                - binary_sensor.test_motion
+            water:
+              entities:
+                - binary_sensor.test_moisture
+            gas:
+              entities:
+                - binary_sensor.test_gas
+            smoke:
+              entities:
+                - binary_sensor.test_smoke
+
+          # `alarms` entries are checked before legacy props.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: office
+            area_name: 'Door + Smoke → amber (alarms win)'
+            features: *features
+            entities:
+              - *door
+              - *smoke
+            alarms:
+              - type: opening
+                entities:
+                  - binary_sensor.test_door
+            smoke:
+              entities:
+                - binary_sensor.test_smoke
+
+          # Migration check: YAML-mode dashboards can't open the visual editor,
+          # so paste this card into a UI (storage) dashboard, edit it, change
+          # any alarm, and confirm it saves as an `alarms:` list with the
+          # legacy keys removed.
+          - type: custom:room-summary-card
+            grid_options:
+              columns: 9
+            area: dining_room
+            area_name: 'Paste in a UI dashboard to migrate'
+            features: *features
+            entities:
+              - *smoke
+              - *motion
+            smoke:
+              entities:
+                - binary_sensor.test_smoke
+            occupancy:
+              entities:
+                - binary_sensor.test_motion
+              card_border_color: '#4CAF50'
+
+      - *links

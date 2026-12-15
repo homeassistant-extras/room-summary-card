@@ -159,19 +159,17 @@ Optional captions under entity icons (`show_entity_labels`) or beside climate se
 
 ### Alarm Detection
 
-- **Occupancy Detection**: Visual indicators when rooms are occupied using motion/occupancy/presence sensors
-- **Smoke Detection**: Visual indicators when smoke is detected using smoke detectors
-- **Gas Detection**: Visual indicators when gas is detected using gas sensors
-- **Water Detection**: Visual indicators when water leaks are detected using moisture sensors
-- Dynamic card borders and room icon colors based on alarm status
-- Support for multiple sensor types per alarm category
-- Customizable colors and animation options for each alarm type
-- Granular control over which visual effects are applied
-- **Priority System**: Smoke > Gas > Water > Occupancy (higher priority alarms suppress lower priority ones)
+- **Any entity**: motion, doors, windows, smoke, gas, leaks, phones, input booleans
+- **Presets** with default colors: `smoke`, `gas`, `water`, `occupancy`, `opening`, or a custom color
+- **Match a state or value**: fire on a specific state, an attribute, or a number over a threshold
+- **Conditions**: only fire when something else is true too, e.g. motion while nobody is home
+- **Show what fired**: swap the room icon, tap to open the entity that set it off, or take over the whole card
+- **Priority**: list order (the first active alarm wins)
+- Per-alarm colors, and options to turn off the border, icon color or animations
 
-![Occupancy](assets/occupancy.webp)
+![Alarms](assets/alarms-showcase.webp)
 
-📖 **See [Alarm Detection Example](advanced/README-EXAMPLES.md#occupancy-detection) for configuration details.**
+📖 **See [Alarm Configuration](configuration/OCCUPANCY-CONFIGURATION.md) for configuration details.**
 
 ### Room Statistics
 
@@ -202,8 +200,8 @@ Multiple background image sources with automatic fallbacks:
 - **Icon Background**: Apply background to room icon only for subtle effects
 - **Disable Option**: Complete background image control
 
-| area picture                     | entity picture                       | background picture                         |
-| -------------------------------- | ------------------------------------ | ------------------------------------------ |
+| area picture                      | entity picture                        | background picture                          |
+| --------------------------------- | ------------------------------------- | ------------------------------------------- |
 | ![area](assets/area-picture.webp) | ![entity](assets/entity-picture.webp) | ![background](assets/background-image.webp) |
 
 📖 **See [Background Images Examples](advanced/README-EXAMPLES.md#background-images) for configuration details.**
@@ -345,8 +343,8 @@ The card supports multiple themes out of the box:
 
 ### Theme Examples
 
-| Theme         | Light                                            | Dark                                           |
-| ------------- | ------------------------------------------------ | ---------------------------------------------- |
+| Theme         | Light                                             | Dark                                            |
+| ------------- | ------------------------------------------------- | ----------------------------------------------- |
 | Default HA    | ![HA Light](assets/default-light.webp)            | ![HA Dark](assets/default-dark.webp)            |
 | UI Minimalist | ![Minimalist Light](assets/minimalist-light.webp) | ![Minimalist Dark](assets/minimalist-dark.webp) |
 | Frosted Glass | ![Frosted Light](assets/frosted-light.webp)       | ![Frosted Dark](assets/frosted-dark.webp)       |

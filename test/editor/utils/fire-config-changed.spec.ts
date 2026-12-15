@@ -107,9 +107,7 @@ describe('fire-config-changed.ts', () => {
         area: 'living_room',
         background: {},
         thresholds: {},
-        occupancy: {
-          entities: [],
-        },
+        alarms: [],
       };
 
       cleanAndFireConfigChanged(mockElement, config);
@@ -118,7 +116,7 @@ describe('fire-config-changed.ts', () => {
       const firedConfig = fireEventStub.firstCall.args[2].config;
       expect(firedConfig.background).to.be.undefined;
       expect(firedConfig.thresholds).to.be.undefined;
-      expect(firedConfig.occupancy).to.be.undefined;
+      expect(firedConfig.alarms).to.be.undefined;
     });
 
     it('should keep non-empty nested objects', () => {
@@ -127,9 +125,7 @@ describe('fire-config-changed.ts', () => {
         background: {
           image: 'test.jpg',
         },
-        occupancy: {
-          entities: ['binary_sensor.motion'],
-        },
+        alarms: [{ type: 'occupancy', entities: ['binary_sensor.motion'] }],
       };
 
       cleanAndFireConfigChanged(mockElement, config);
@@ -137,16 +133,15 @@ describe('fire-config-changed.ts', () => {
       expect(fireEventStub.calledOnce).to.be.true;
       const firedConfig = fireEventStub.firstCall.args[2].config;
       expect(firedConfig.background).to.deep.equal({ image: 'test.jpg' });
-      expect(firedConfig.occupancy).to.deep.equal({
-        entities: ['binary_sensor.motion'],
-      });
+      expect(firedConfig.alarms).to.deep.equal([
+        { type: 'occupancy', entities: ['binary_sensor.motion'] },
+      ]);
     });
 
     it('should clean nested empty arrays within objects', () => {
       const config: Config = {
         area: 'living_room',
-        occupancy: {
-          entities: [],
+        background: {
           options: [],
         },
       };
@@ -155,7 +150,7 @@ describe('fire-config-changed.ts', () => {
 
       expect(fireEventStub.calledOnce).to.be.true;
       const firedConfig = fireEventStub.firstCall.args[2].config;
-      expect(firedConfig.occupancy).to.be.undefined;
+      expect(firedConfig.background).to.be.undefined;
     });
   });
 });

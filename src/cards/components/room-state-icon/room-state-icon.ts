@@ -85,12 +85,6 @@ export class RoomStateIcon extends HassUpdateMixin(
   isActive?: boolean;
 
   /**
-   * Current alarm state: 'smoke', 'gas', 'water', 'occupied', or undefined
-   */
-  @property({ type: String, reflect: true })
-  alarm?: 'smoke' | 'gas' | 'water' | 'occupied';
-
-  /**
    * Returns the component's styles
    */
   static override get styles(): CSSResult {

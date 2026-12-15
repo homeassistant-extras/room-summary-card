@@ -95,8 +95,8 @@ export const styles = css`
     display: none;
   }
 
-  /* Icon placement: the fill circle. Alarm state is routed in by
-     room-state-icon via the --icon-alarm-* variables.
+  /* Icon placement: the fill circle. Alarm state is routed in by the
+     card's styles via the --icon-alarm-* variables.
 
      The layers round themselves (as the old .icon::before did) rather than
      room-state-icon clipping its whole host — the host box also holds

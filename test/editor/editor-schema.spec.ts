@@ -2,8 +2,8 @@ import {
   areaEntities,
   deviceClasses,
   entityFeaturesSchema,
+  getAlarmEntrySchema,
   getEntitiesStylesSchema,
-  getOccupancySchema,
   getSensorsSchema,
   getSensorsSchemaRest,
 } from '@editor/editor-schema';
@@ -405,268 +405,110 @@ describe('editor-schema.ts', () => {
     });
   });
 
-  describe('getOccupancySchema', () => {
-    it('should return schema with occupancy configuration', () => {
-      const entities = Object.keys(mockHass.entities);
-      const schema = getOccupancySchema(mockHass, entities);
+  describe('getAlarmEntrySchema', () => {
+    const schema = () => getAlarmEntrySchema(mockHass) as any[];
 
-      expect(schema).to.deep.equal([
-        {
-          name: 'occupancy',
-          label: 'editor.alarm.occupancy_detection',
-          type: 'expandable',
-          icon: 'mdi:motion-sensor',
-          schema: [
-            {
-              name: 'entities',
-              label: 'editor.alarm.motion_occupancy_presence_sensors',
-              required: true,
-              selector: {
-                entity: {
-                  multiple: true,
-                  include_entities: entities,
-                  filter: {
-                    domain: ['binary_sensor'],
-                    device_class: ['motion', 'occupancy', 'presence'],
-                  },
-                },
-              },
-            },
-            {
-              name: 'card_border_color',
-              label: 'editor.card.card_border_color_occupied',
-              required: false,
-              selector: { ui_color: {} },
-            },
-            {
-              name: 'icon_color',
-              label: 'editor.icon.icon_background_color_occupied',
-              required: false,
-              selector: { ui_color: {} },
-            },
-            {
-              name: 'options',
-              label: 'editor.alarm.alarm_options',
-              required: false,
-              selector: {
-                select: {
-                  multiple: true,
-                  mode: 'list',
-                  options: [
-                    {
-                      label: 'editor.card.disable_card_border',
-                      value: 'disabled_card_styles',
-                    },
-                    {
-                      label: 'editor.card.disable_card_border_animations',
-                      value: 'disabled_card_styles_animation',
-                    },
-                    {
-                      label: 'editor.icon.disable_icon_color',
-                      value: 'disable_icon_styles',
-                    },
-                    {
-                      label: 'editor.icon.disable_icon_animations',
-                      value: 'disable_icon_animation',
-                    },
-                  ],
-                },
-              },
-            },
-          ],
-        },
-        {
-          name: 'smoke',
-          label: 'editor.alarm.smoke_detection',
-          type: 'expandable',
-          icon: 'mdi:smoke-detector',
-          schema: [
-            {
-              name: 'entities',
-              label: 'editor.alarm.smoke_detectors',
-              required: true,
-              selector: {
-                entity: {
-                  multiple: true,
-                  include_entities: entities,
-                  filter: {
-                    domain: ['binary_sensor'],
-                    device_class: ['smoke'],
-                  },
-                },
-              },
-            },
-            {
-              name: 'card_border_color',
-              label: 'editor.card.card_border_color_smoke',
-              required: false,
-              selector: { ui_color: {} },
-            },
-            {
-              name: 'icon_color',
-              label: 'editor.icon.icon_background_color_smoke',
-              required: false,
-              selector: { ui_color: {} },
-            },
-            {
-              name: 'options',
-              label: 'editor.alarm.alarm_options',
-              required: false,
-              selector: {
-                select: {
-                  multiple: true,
-                  mode: 'list',
-                  options: [
-                    {
-                      label: 'editor.card.disable_card_border',
-                      value: 'disabled_card_styles',
-                    },
-                    {
-                      label: 'editor.card.disable_card_border_animations',
-                      value: 'disabled_card_styles_animation',
-                    },
-                    {
-                      label: 'editor.icon.disable_icon_color',
-                      value: 'disable_icon_styles',
-                    },
-                    {
-                      label: 'editor.icon.disable_icon_animations',
-                      value: 'disable_icon_animation',
-                    },
-                  ],
-                },
-              },
-            },
-          ],
-        },
-        {
-          name: 'gas',
-          label: 'editor.alarm.gas_detection',
-          type: 'expandable',
-          icon: 'mdi:gas-cylinder',
-          schema: [
-            {
-              name: 'entities',
-              label: 'editor.alarm.gas_sensors',
-              required: true,
-              selector: {
-                entity: {
-                  multiple: true,
-                  include_entities: entities,
-                  filter: {
-                    domain: ['binary_sensor'],
-                    device_class: ['gas'],
-                  },
-                },
-              },
-            },
-            {
-              name: 'card_border_color',
-              label: 'editor.card.card_border_color_gas',
-              required: false,
-              selector: { ui_color: {} },
-            },
-            {
-              name: 'icon_color',
-              label: 'editor.icon.icon_background_color_gas',
-              required: false,
-              selector: { ui_color: {} },
-            },
-            {
-              name: 'options',
-              label: 'editor.alarm.alarm_options',
-              required: false,
-              selector: {
-                select: {
-                  multiple: true,
-                  mode: 'list',
-                  options: [
-                    {
-                      label: 'editor.card.disable_card_border',
-                      value: 'disabled_card_styles',
-                    },
-                    {
-                      label: 'editor.card.disable_card_border_animations',
-                      value: 'disabled_card_styles_animation',
-                    },
-                    {
-                      label: 'editor.icon.disable_icon_color',
-                      value: 'disable_icon_styles',
-                    },
-                    {
-                      label: 'editor.icon.disable_icon_animations',
-                      value: 'disable_icon_animation',
-                    },
-                  ],
-                },
-              },
-            },
-          ],
-        },
-        {
-          name: 'water',
-          label: 'editor.alarm.water_detection',
-          type: 'expandable',
-          icon: 'mdi:water-alert',
-          schema: [
-            {
-              name: 'entities',
-              label: 'editor.alarm.water_sensors',
-              required: true,
-              selector: {
-                entity: {
-                  multiple: true,
-                  include_entities: entities,
-                  filter: {
-                    domain: ['binary_sensor'],
-                    device_class: ['moisture'],
-                  },
-                },
-              },
-            },
-            {
-              name: 'card_border_color',
-              label: 'editor.card.card_border_color_water',
-              required: false,
-              selector: { ui_color: {} },
-            },
-            {
-              name: 'icon_color',
-              label: 'editor.icon.icon_background_color_water',
-              required: false,
-              selector: { ui_color: {} },
-            },
-            {
-              name: 'options',
-              label: 'editor.alarm.alarm_options',
-              required: false,
-              selector: {
-                select: {
-                  multiple: true,
-                  mode: 'list',
-                  options: [
-                    {
-                      label: 'editor.card.disable_card_border',
-                      value: 'disabled_card_styles',
-                    },
-                    {
-                      label: 'editor.card.disable_card_border_animations',
-                      value: 'disabled_card_styles_animation',
-                    },
-                    {
-                      label: 'editor.icon.disable_icon_color',
-                      value: 'disable_icon_styles',
-                    },
-                    {
-                      label: 'editor.icon.disable_icon_animations',
-                      value: 'disable_icon_animation',
-                    },
-                  ],
-                },
-              },
-            },
-          ],
-        },
+    it('should list the alarm entry fields in order', () => {
+      expect(schema().map((field) => field.name)).to.deep.equal([
+        'type',
+        'entities',
+        'trigger',
+        'conditions_section',
+        'room_icon_section',
+        'color',
+        'card_border_color',
+        'icon_color',
+        'options',
+      ]);
+    });
+
+    it('should offer custom first, then every preset', () => {
+      const [type] = schema();
+
+      expect(type.required).to.be.true;
+      expect(
+        type.selector.select.options.map((o: { value: string }) => o.value),
+      ).to.deep.equal([
+        'custom',
+        'smoke',
+        'gas',
+        'water',
+        'opening',
+        'occupancy',
+      ]);
+    });
+
+    it('should let entities be any entity', () => {
+      const entities = schema()[1];
+
+      expect(entities.required).to.be.true;
+      expect(entities.selector).to.deep.equal({
+        entity: { multiple: true },
+      });
+    });
+
+    it('should group the optional match fields in a flattened section', () => {
+      const trigger = schema()[2];
+
+      expect(trigger.type).to.equal('expandable');
+      expect(trigger.flatten).to.be.true;
+      expect(trigger.schema.map((f: any) => f.name)).to.deep.equal([
+        'attribute',
+        'state',
+        'threshold',
+        'operator',
+      ]);
+      expect(trigger.schema[1].selector.select).to.include({
+        multiple: true,
+        custom_value: true,
+      });
+      expect(
+        trigger.schema[3].selector.select.options.map(
+          (o: { value: string }) => o.value,
+        ),
+      ).to.deep.equal(['eq', 'ne', 'gt', 'gte', 'lt', 'lte']);
+    });
+
+    it('should take conditions as YAML in a flattened section', () => {
+      const section = schema()[3];
+
+      expect(section.type).to.equal('expandable');
+      expect(section.flatten).to.be.true;
+      expect(section.schema).to.have.length(1);
+      expect(section.schema[0].name).to.equal('conditions');
+      expect(section.schema[0].selector).to.deep.equal({ object: {} });
+    });
+
+    it('should offer an icon, tap action and full card for the room icon', () => {
+      const section = schema()[4];
+
+      expect(section.type).to.equal('expandable');
+      expect(section.flatten).to.be.true;
+      expect(
+        section.schema.map((f: any) => [f.name, f.selector]),
+      ).to.deep.equal([
+        ['icon', { icon: {} }],
+        ['tap_action', { ui_action: {} }],
+        ['full_card', { boolean: {} }],
+      ]);
+    });
+
+    it('should use color pickers for the three colors', () => {
+      for (const field of schema().slice(5, 8)) {
+        expect(field.selector).to.deep.equal({ ui_color: {} });
+      }
+    });
+
+    it('should offer the four disable options', () => {
+      const options = schema()[8];
+
+      expect(
+        options.selector.select.options.map((o: { value: string }) => o.value),
+      ).to.deep.equal([
+        'disabled_card_styles',
+        'disabled_card_styles_animation',
+        'disable_icon_styles',
+        'disable_icon_animation',
       ]);
     });
   });

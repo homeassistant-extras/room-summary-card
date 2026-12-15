@@ -3,7 +3,6 @@ import { styleMap } from 'lit/directives/style-map.js';
 import * as sinon from 'sinon';
 
 // Import the modules we need to stub
-import * as occupancyModule from '@delegates/checks/occupancy';
 import * as stateActiveModule from '@homeassistant-extras/hass/common/entity/state_active';
 import * as stateColorModule from '@homeassistant-extras/hass/common/entity/state_color';
 import { createStateEntityForEntityId as s } from '@test/test-helpers';
@@ -32,10 +31,6 @@ describe('card-styles.ts', () => {
   let stateColorCssStub: sinon.SinonStub;
   let getThemeColorOverrideStub: sinon.SinonStub;
   let getThresholdResultStub: sinon.SinonStub;
-  let getOccupancyCssVarsStub: sinon.SinonStub;
-  let getSmokeCssVarsStub: sinon.SinonStub;
-  let getGasCssVarsStub: sinon.SinonStub;
-  let getWaterCssVarsStub: sinon.SinonStub;
   let stateColorBrightnessStub: sinon.SinonStub;
   let getRgbColorStub: sinon.SinonStub;
 
@@ -56,13 +51,6 @@ describe('card-styles.ts', () => {
       thresholdColorModule,
       'getThresholdResult',
     );
-    getOccupancyCssVarsStub = sandbox.stub(
-      occupancyModule,
-      'getOccupancyCssVars',
-    );
-    getSmokeCssVarsStub = sandbox.stub(occupancyModule, 'getSmokeCssVars');
-    getGasCssVarsStub = sandbox.stub(occupancyModule, 'getGasCssVars');
-    getWaterCssVarsStub = sandbox.stub(occupancyModule, 'getWaterCssVars');
     getRgbColorStub = sandbox.stub(getRgbColorModule, 'getRgbColor');
 
     // Default stub behaviors
@@ -71,10 +59,6 @@ describe('card-styles.ts', () => {
     stateColorBrightnessStub.returns('');
     getThresholdResultStub.returns(undefined);
     getThemeColorOverrideStub.returns('var(--theme-override)');
-    getOccupancyCssVarsStub.returns({});
-    getSmokeCssVarsStub.returns({});
-    getGasCssVarsStub.returns({});
-    getWaterCssVarsStub.returns({});
     getRgbColorStub.returns(undefined);
 
     mockHass = { themes: { darkMode: false } };
@@ -88,13 +72,7 @@ describe('card-styles.ts', () => {
   describe('renderCardStyles', () => {
     it('should render basic inactive styles', () => {
       const entity = createEntityInfo('light.test');
-      const styles = renderCardStyles(
-        mockHass,
-        mockConfig,
-        entity,
-        undefined,
-        false,
-      );
+      const styles = renderCardStyles(mockHass, mockConfig, entity, false);
 
       expect(getThresholdResultStub.calledWith(entity)).to.be.true;
       expect(
@@ -125,13 +103,7 @@ describe('card-styles.ts', () => {
       };
 
       const entity = createEntityInfo('light.test', 'on');
-      const styles = renderCardStyles(
-        mockHass,
-        configWithStyles,
-        entity,
-        undefined,
-        true,
-      );
+      const styles = renderCardStyles(mockHass, configWithStyles, entity, true);
 
       expect(getThresholdResultStub.calledWith(entity)).to.be.true;
       expect(
@@ -162,7 +134,6 @@ describe('card-styles.ts', () => {
         mockHass,
         configWithSkipStyles,
         entity,
-        undefined,
         true,
       );
 
@@ -179,132 +150,6 @@ describe('card-styles.ts', () => {
       );
     });
 
-    it('should include occupancy styles when occupied', () => {
-      const occupancyStyles = {
-        '--occupancy-card-border': '3px solid var(--success-color)',
-        '--occupancy-card-border-color': 'var(--success-color)',
-        '--occupancy-card-animation':
-          'occupancy-pulse 2s ease-in-out infinite alternate',
-      };
-      getOccupancyCssVarsStub.returns(occupancyStyles);
-
-      const entity = createEntityInfo('light.test');
-      const styles = renderCardStyles(
-        mockHass,
-        mockConfig,
-        entity,
-        'occupied',
-        false,
-      );
-
-      expect(getThresholdResultStub.calledWith(entity)).to.be.true;
-      expect(
-        getThemeColorOverrideStub.calledWith(
-          mockHass,
-          entity,
-          undefined,
-          false,
-        ),
-      ).to.be.true;
-      expect(getOccupancyCssVarsStub.calledWith(true, mockConfig.occupancy)).to
-        .be.true;
-      expect(styles).to.deep.equal(
-        styleMap({
-          '--background-color-card': undefined,
-          '--state-color-card-theme': 'var(--theme-override)',
-          '--background-filter': '',
-          ...occupancyStyles,
-        }),
-      );
-    });
-
-    it('should include smoke alarm styles when smoke is detected', () => {
-      const smokeStyles = {
-        '--smoke-card-border': '3px solid var(--error-color)',
-      };
-      getSmokeCssVarsStub.returns(smokeStyles);
-      mockConfig = {
-        ...mockConfig,
-        smoke: { entities: ['binary_sensor.smoke'] },
-      };
-
-      const entity = createEntityInfo('light.test');
-      const styles = renderCardStyles(
-        mockHass,
-        mockConfig,
-        entity,
-        'smoke',
-        false,
-      );
-
-      expect(getSmokeCssVarsStub.calledWith(true, mockConfig.smoke)).to.be.true;
-      expect(styles).to.deep.equal(
-        styleMap({
-          '--background-color-card': undefined,
-          '--state-color-card-theme': 'var(--theme-override)',
-          '--background-filter': '',
-          ...smokeStyles,
-        }),
-      );
-    });
-
-    it('should include gas alarm styles when gas is detected', () => {
-      const gasStyles = {
-        '--gas-card-border': '3px solid var(--warning-color)',
-      };
-      getGasCssVarsStub.returns(gasStyles);
-      mockConfig = { ...mockConfig, gas: { entities: ['binary_sensor.gas'] } };
-
-      const entity = createEntityInfo('light.test');
-      const styles = renderCardStyles(
-        mockHass,
-        mockConfig,
-        entity,
-        'gas',
-        false,
-      );
-
-      expect(getGasCssVarsStub.calledWith(true, mockConfig.gas)).to.be.true;
-      expect(styles).to.deep.equal(
-        styleMap({
-          '--background-color-card': undefined,
-          '--state-color-card-theme': 'var(--theme-override)',
-          '--background-filter': '',
-          ...gasStyles,
-        }),
-      );
-    });
-
-    it('should include water alarm styles when water is detected', () => {
-      const waterStyles = {
-        '--water-card-border': '3px solid var(--info-color)',
-      };
-      getWaterCssVarsStub.returns(waterStyles);
-      mockConfig = {
-        ...mockConfig,
-        water: { entities: ['binary_sensor.water'] },
-      };
-
-      const entity = createEntityInfo('light.test');
-      const styles = renderCardStyles(
-        mockHass,
-        mockConfig,
-        entity,
-        'water',
-        false,
-      );
-
-      expect(getWaterCssVarsStub.calledWith(true, mockConfig.water)).to.be.true;
-      expect(styles).to.deep.equal(
-        styleMap({
-          '--background-color-card': undefined,
-          '--state-color-card-theme': 'var(--theme-override)',
-          '--background-filter': '',
-          ...waterStyles,
-        }),
-      );
-    });
-
     it('should pass threshold result to getThemeColorOverride', () => {
       const thresholdResult = {
         color: 'rgb(255, 0, 0)',
@@ -314,13 +159,7 @@ describe('card-styles.ts', () => {
       getThemeColorOverrideStub.returns('rgb(255, 0, 0)');
 
       const entity = createEntityInfo('sensor.temperature', '25');
-      const styles = renderCardStyles(
-        mockHass,
-        mockConfig,
-        entity,
-        undefined,
-        false,
-      );
+      const styles = renderCardStyles(mockHass, mockConfig, entity, false);
 
       expect(getThresholdResultStub.calledWith(entity)).to.be.true;
       expect(
@@ -346,7 +185,6 @@ describe('card-styles.ts', () => {
         mockHass,
         mockConfig,
         entity,
-        undefined,
         undefined as any,
       );
 
@@ -371,13 +209,7 @@ describe('card-styles.ts', () => {
       const entity = createEntityInfo('light.test', 'on', { brightness: 100 });
       stateColorBrightnessStub.returns('brightness(69%)');
 
-      const styles = renderCardStyles(
-        mockHass,
-        mockConfig,
-        entity,
-        undefined,
-        false,
-      );
+      const styles = renderCardStyles(mockHass, mockConfig, entity, false);
 
       expect(stateColorBrightnessStub.calledWith(entity.state)).to.be.true;
       expect(styles).to.deep.equal(
@@ -393,13 +225,7 @@ describe('card-styles.ts', () => {
       const entity = createEntityInfo('switch.test', 'on');
       stateColorBrightnessStub.returns('');
 
-      const styles = renderCardStyles(
-        mockHass,
-        mockConfig,
-        entity,
-        undefined,
-        false,
-      );
+      const styles = renderCardStyles(mockHass, mockConfig, entity, false);
 
       expect(stateColorBrightnessStub.calledWith(entity.state)).to.be.true;
       expect(styles).to.deep.equal(
@@ -424,7 +250,6 @@ describe('card-styles.ts', () => {
         mockHass,
         mockConfig,
         entity,
-        undefined,
         false,
         thresholds,
       );
@@ -452,7 +277,6 @@ describe('card-styles.ts', () => {
         mockHass,
         mockConfig,
         entity,
-        undefined,
         false,
         thresholds,
       );
@@ -480,7 +304,6 @@ describe('card-styles.ts', () => {
         mockHass,
         mockConfig,
         entity,
-        undefined,
         false,
         thresholds,
       );
@@ -509,7 +332,6 @@ describe('card-styles.ts', () => {
         mockHass,
         mockConfig,
         entity,
-        undefined,
         false,
         thresholds,
       );
@@ -545,7 +367,6 @@ describe('card-styles.ts', () => {
           mockHass,
           mockConfig,
           entity,
-          undefined,
           false,
           undefined,
           [ambientLight],
@@ -573,7 +394,6 @@ describe('card-styles.ts', () => {
           mockHass,
           mockConfig,
           entity,
-          undefined,
           false,
           undefined,
           [ambientLight],
@@ -600,7 +420,7 @@ describe('card-styles.ts', () => {
       it('should fall back to entity theme color when ambientLightEntities is undefined', () => {
         const entity = createEntityInfo('light.main');
 
-        renderCardStyles(mockHass, mockConfig, entity, undefined, false);
+        renderCardStyles(mockHass, mockConfig, entity, false);
 
         expect(getRgbColorStub.called).to.be.false;
         expect(
@@ -616,15 +436,7 @@ describe('card-styles.ts', () => {
       it('should fall back to entity theme color when ambientLightEntities is empty', () => {
         const entity = createEntityInfo('light.main');
 
-        renderCardStyles(
-          mockHass,
-          mockConfig,
-          entity,
-          undefined,
-          false,
-          undefined,
-          [],
-        );
+        renderCardStyles(mockHass, mockConfig, entity, false, undefined, []);
 
         expect(getRgbColorStub.called).to.be.false;
         expect(
@@ -648,7 +460,6 @@ describe('card-styles.ts', () => {
           mockHass,
           mockConfig,
           entity,
-          undefined,
           false,
           undefined,
           [ambientLight],
@@ -694,7 +505,6 @@ describe('card-styles.ts', () => {
           mockHass,
           mockConfig,
           entity,
-          undefined,
           false,
           undefined,
           [ambientLight],
@@ -735,7 +545,6 @@ describe('card-styles.ts', () => {
           mockHass,
           mockConfig,
           entity,
-          undefined,
           false,
           undefined,
           [ambientLight1, ambientLight2, ambientLight3],
