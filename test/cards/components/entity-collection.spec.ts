@@ -277,6 +277,34 @@ describe('entity-collection.ts', () => {
       ).to.equal('2');
     });
 
+    it('should give a mode select one slot per mode, capped at a column, and render it in place of the icon', async () => {
+      getIconEntitiesStub.returns([
+        mockEntities[0]!,
+        {
+          config: { entity_id: 'climate.living_room', mode_select: true },
+          state: s('climate', 'living_room', 'cool', {
+            hvac_modes: ['heat', 'cool', 'heat_cool', 'off'],
+          }),
+        },
+      ]);
+      element.config = {
+        ...element.config,
+        styles: { entities: { '--user-entities-wrap': '3' } },
+      } as Config;
+      element.hass = mockHass;
+
+      // 1 icon + 4 modes capped to the 3-row column
+      expect(element.style.getPropertyValue('--entity-count')).to.equal('4');
+      expect(
+        element.style.getPropertyValue('--entity-columns-fallback'),
+      ).to.equal('2');
+
+      const el = await fixture(html`<div>${element.render()}</div>`);
+      const select = el.querySelector('ha-control-select') as HTMLElement;
+      expect(select.style.gridRow).to.equal('span 3');
+      expect(renderRoomIconStub.calledOnce).to.be.true;
+    });
+
     it('should gate round() behind @supports with a fallback', () => {
       const cssText = styles.cssText;
 

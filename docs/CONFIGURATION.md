@@ -19,6 +19,7 @@ Some of these go to their own documents - so use this ToC as a guide.
 - [Alarm Configuration](configuration/OCCUPANCY-CONFIGURATION.md)
 - [Multi-Light Background Configuration](configuration/MULTI-LIGHT-BACKGROUND.md)
 - [Slider Configuration](configuration/SLIDER-CONFIGURATION.md)
+- [Mode Select Configuration](configuration/MODE-SELECT-CONFIGURATION.md)
 - [Action Configuration](configuration/ACTION-CONFIGURATION.md)
 - [Entity Attributes](configuration/ENTITY-ATTRIBUTES.md)
 - [Setting Up Area Pictures](configuration/AREA-PICTURES.md)

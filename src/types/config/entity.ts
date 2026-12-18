@@ -22,6 +22,19 @@ export interface EntityConfig extends BaseEntityConfig {
 
   /** Per-entity slider configuration. */
   slider?: SliderConfig;
+
+  /**
+   * Replace the entity's icon with a vertical mode selector in the entity
+   * column (climate HVAC modes, water heater operation modes). Each mode
+   * takes one icon slot. `true` shows every mode the entity offers.
+   */
+  mode_select?: boolean | ModeSelectConfig;
+}
+
+/** Options for the entity-column mode selector. */
+export interface ModeSelectConfig {
+  /** Modes to show, in this order. Defaults to all the entity offers. */
+  modes?: string[];
 }
 
 /** Features to enable or disable for the entity */

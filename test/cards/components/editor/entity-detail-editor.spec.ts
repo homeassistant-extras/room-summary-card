@@ -329,6 +329,39 @@ describe('entity-detail-editor.ts', () => {
       expect(schema).to.deep.equal(expectedSchema);
     });
 
+    it('should add a mode select section only for climate / water heater column entities', () => {
+      const hass = {
+        ...mockHass,
+        states: {
+          'climate.living_room': {
+            entity_id: 'climate.living_room',
+            state: 'cool',
+            attributes: { hvac_modes: ['heat', 'off'] },
+          },
+        },
+        formatEntityState: (_: unknown, mode: string) => `fmt ${mode}`,
+      } as any as HomeAssistant;
+      const modeSelect = (entityId?: string, isMain = false) =>
+        element['_entitiesSchema'](hass, entityId, isMain).find(
+          (f) => f.name === 'mode_select',
+        ) as any;
+
+      expect(modeSelect('light.living_room')).to.be.undefined;
+      expect(modeSelect('climate.living_room', true)).to.be.undefined;
+      expect(
+        modeSelect('climate.living_room').schema[0].selector,
+      ).to.deep.equal({
+        select: {
+          multiple: true,
+          reorder: true,
+          options: [
+            { value: 'off', label: 'fmt off' },
+            { value: 'heat', label: 'fmt heat' },
+          ],
+        },
+      });
+    });
+
     it('should memoize schema', () => {
       element.hass = mockHass;
       const schema1 = element['_entitiesSchema'](mockHass);
@@ -592,6 +625,21 @@ describe('entity-detail-editor.ts', () => {
       expect(fireEventStub.firstCall.args[2]).to.deep.equal({
         config: newConfig,
       });
+    });
+
+    it('should drop mode_select when every mode is cleared', () => {
+      const event = (mode_select: unknown) =>
+        new CustomEvent('value-changed', {
+          detail: { value: { entity_id: 'climate.x', mode_select } },
+        });
+
+      element['_valueChanged'](event({ modes: [] }));
+      element['_valueChanged'](event({ modes: ['off'] }));
+      element['_valueChanged'](event(true));
+
+      expect(
+        fireEventStub.getCalls().map((c) => c.args[2].config.mode_select),
+      ).to.deep.equal([undefined, { modes: ['off'] }, true]);
     });
 
     it('should handle value-changed events from ha-form', () => {

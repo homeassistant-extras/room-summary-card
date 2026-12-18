@@ -473,6 +473,8 @@ Some styles use CSS variables that can be overridden:
 | `--user-entities-wrap`            | entities          | Rows per column before entity icons wrap (default: `4`)                             |
 | `--user-entity-column-width`      | entities          | Fixed width per wrapped entity column (e.g. `80px`)                                 |
 | `--user-entities-max-columns`     | entities          | Cap entity strip growth; `1` = shrink-to-fit columns                                |
+| `--user-mode-select-icon-size`    | entities          | Mode select icon size (default: half the icon width)                                |
+| `--user-mode-select-radius`       | entities          | Mode select corner radius (default: `999px` pill)                                   |
 | `--user-sensor-icon-size`         | sensors           | Size of sensor icons                                                                |
 | `--user-badge-size`               | entity_icon       | Size of entity icon badges (default: `16px`)                                        |
 | `--user-badge-icon-size`          | entity_icon       | Icon size inside entity badges (default: `12px`)                                    |

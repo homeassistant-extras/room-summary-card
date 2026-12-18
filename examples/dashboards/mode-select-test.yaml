@@ -1,0 +1,74 @@
+# Mode select test dashboard — issue #514
+#
+# The basic `mode_select` cases. Each card's title (area_name) says what it
+# tests and what to look for.
+#
+# Entities used: the MQTT "Device Card Test" device —
+# climate.test_climate (off, heat, cool, heat_cool) and
+# water_heater.test_water_heater (off, eco, electric, heat_pump) — plus the
+# dining_room light / fan / blinds as filler icons. Their state is `unknown`
+# (no mode highlighted) until you pick the first mode.
+#
+# Usage: Settings → Dashboards → Add Dashboard → ⋮ → Raw configuration
+# editor → paste this file.
+
+title: Room Summary Mode Select Test
+views:
+  - title: Mode Select Test
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Mode select'
+            heading_style: title
+
+          # Every mode, HA tile order (top → bottom: off, cool, heat, heat_cool).
+          # Expect: one pill filling the column, active mode colored.
+          - type: custom:room-summary-card
+            area: dining_room
+            area_name: 'All modes'
+            features:
+              - exclude_default_entities
+            entities:
+              - entity_id: climate.test_climate
+                mode_select: true
+
+          # Picked modes, in this order.
+          # Expect: cool then off, with two round icons below.
+          - type: custom:room-summary-card
+            area: dining_room
+            area_name: '2 modes + 2 icons'
+            features:
+              - exclude_default_entities
+            entities:
+              - entity_id: climate.test_climate
+                mode_select:
+                  modes: [cool, 'off']
+              - light.dining_room_light
+              - fan.core_600s_series
+
+          # 4 modes + 2 icons = 6 slots.
+          # Expect: pill in the right column, icons in a second column.
+          - type: custom:room-summary-card
+            area: dining_room
+            area_name: 'All modes + 2 icons (wraps)'
+            features:
+              - exclude_default_entities
+            entities:
+              - entity_id: climate.test_climate
+                mode_select: true
+              - light.dining_room_light
+              - cover.dining_room_blinds
+
+          # Water heater operation modes.
+          # Expect: off, eco, heat_pump, electric (HA order) with HA's water heater icons.
+          - type: custom:room-summary-card
+            area: dining_room
+            area_name: 'Water heater'
+            features:
+              - exclude_default_entities
+            entities:
+              - entity_id: water_heater.test_water_heater
+                mode_select: true
