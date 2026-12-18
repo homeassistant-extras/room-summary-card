@@ -43,6 +43,7 @@ entities:
 | badges            | array                     | none                    | Badge overlays for additional visual information (up to 4 badges per entity)            |
 | styles            | object                    | none                    | Custom CSS styles to apply to the entity                                                |
 | features          | array                     | none                    | Feature flags for this entity                                                           |
+| mode_select       | boolean or object         | none                    | Mode buttons in the entity column, see [Mode Select](MODE-SELECT-CONFIGURATION.md)      |
 | tap_action        | object                    | `{action: "toggle"}`    | Action on single tap                                                                    |
 | hold_action       | object                    | `{action: "more-info"}` | Action on hold                                                                          |
 | double_tap_action | object                    | `{action: "none"}`      | Action on double tap                                                                    |
