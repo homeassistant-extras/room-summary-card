@@ -49,3 +49,10 @@ lovelace:
       icon: mdi:alarm-light
       show_in_sidebar: false
       filename: dashboards/room-summary-card/alarms-test.yaml
+
+    rsc-mode-select-test:
+      mode: yaml
+      title: Room Summary Card - Mode Select Test
+      icon: mdi:thermostat
+      show_in_sidebar: false
+      filename: dashboards/room-summary-card/mode-select-test.yaml
