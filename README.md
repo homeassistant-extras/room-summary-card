@@ -129,3 +129,4 @@ This project is protected under the MIT License. For more details, refer to the 
 - [x] **`Entity Sliders`**: entity transforms into slider - thanks @tmaihoff, @hfalk, @benjycov, @pygillier
 - [x] **`Entity Badges`**: dynamic badge overlays - thanks @ojm88, @guillochon, @jmll959
 - [x] **`Performance`**: scope state-update events per card so dashboards with many rooms don't cross-wake each other - thanks @guillochon
+- [x] **`Mode Select`**: climate / water heater modes in the entity column, as stacked buttons or a menu - thanks @mudsloth, @Ltek

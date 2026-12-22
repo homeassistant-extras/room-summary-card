@@ -71,7 +71,12 @@
       "slider_style_bar": "Bar (full-width strip)",
       "slider_style_ha": "Standard HA Slider",
       "slider_hide_icon": "Hide Icon (entity is shown only as the slider)",
-      "slider_hide_when": "Hide When (list of entity states)"
+      "slider_hide_when": "Hide When (list of entity states)",
+      "mode_select": "Mode Select",
+      "mode_select_style": "Style",
+      "mode_select_style_icons": "Icons (stacked buttons)",
+      "mode_select_style_menu": "Menu (one icon that opens a list)",
+      "mode_select_modes": "Modes to show, all if empty (drag to reorder)"
     },
     "badge": {
       "position": {

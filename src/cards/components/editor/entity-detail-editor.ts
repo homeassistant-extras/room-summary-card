@@ -1,3 +1,7 @@
+import {
+  getAvailableModes,
+  supportsModeSelect,
+} from '@delegates/entities/mode-select';
 import { computeLabel } from '@editor/utils/compute-label';
 import { fireEvent } from '@homeassistant-extras/hass/common/dom/fire_event';
 import type { UiAction } from '@homeassistant-extras/hass/panels/lovelace/editor/hui-element-editor';
@@ -52,7 +56,11 @@ export class RoomSummaryEntityDetailEditor extends LitElement {
   }
 
   private readonly _entitiesSchema = memoizeOne(
-    (hass: HomeAssistant): LocalizedHaFormSchema[] => {
+    (
+      hass: HomeAssistant,
+      entityId?: string,
+      isMainEntity = false,
+    ): LocalizedHaFormSchema[] => {
       return [
         {
           name: 'entity_id',
@@ -236,9 +244,63 @@ export class RoomSummaryEntityDetailEditor extends LitElement {
             },
           ],
         },
+        ...this._modeSelectSchema(hass, entityId, isMainEntity),
       ];
     },
   );
+
+  /**
+   * Mode select section, only for climate / water heater entities in the
+   * entity column (not the room's main entity). Picking a style or modes
+   * turns it on.
+   */
+  private _modeSelectSchema(
+    hass: HomeAssistant,
+    entityId: string | undefined,
+    isMainEntity: boolean,
+  ): LocalizedHaFormSchema[] {
+    if (isMainEntity || !entityId || !supportsModeSelect(entityId)) return [];
+    const stateObj = hass.states[entityId];
+    const options = getAvailableModes(stateObj).map((mode) => ({
+      value: mode,
+      label: stateObj ? hass.formatEntityState(stateObj, mode) : mode,
+    }));
+    return [
+      {
+        name: 'mode_select',
+        label: 'editor.entity.mode_select',
+        type: 'expandable',
+        icon: 'mdi:thermostat',
+        schema: [
+          {
+            name: 'style',
+            label: 'editor.entity.mode_select_style',
+            required: false,
+            selector: {
+              select: {
+                mode: 'dropdown' as const,
+                options: (['icons', 'menu'] as const).map((value) => ({
+                  label: localize(
+                    hass,
+                    `editor.entity.mode_select_style_${value}`,
+                  ),
+                  value,
+                })),
+              },
+            },
+          },
+          {
+            name: 'modes',
+            label: 'editor.entity.mode_select_modes',
+            required: false,
+            selector: {
+              select: { multiple: true, reorder: true, options },
+            },
+          },
+        ],
+      },
+    ];
+  }
 
   private readonly _sensorsSchema: LocalizedHaFormSchema[] = [
     {
@@ -356,7 +418,11 @@ export class RoomSummaryEntityDetailEditor extends LitElement {
 
     let schema: LocalizedHaFormSchema[];
     if (this.type === 'entity') {
-      schema = this._entitiesSchema(this.hass);
+      schema = this._entitiesSchema(
+        this.hass,
+        this._config.entity_id,
+        this.isMainEntity,
+      );
     } else if (this.type === 'sensor') {
       schema = this._sensorsSchema;
     } else {
@@ -554,7 +620,18 @@ export class RoomSummaryEntityDetailEditor extends LitElement {
   }
 
   private _valueChanged(ev: CustomEvent): void {
-    fireEvent(this, 'config-changed', { config: ev.detail.value });
+    const config = { ...ev.detail.value };
+    // Clearing both the style and the modes turns the mode select off
+    const modeSelect = config.mode_select;
+    if (
+      modeSelect &&
+      typeof modeSelect === 'object' &&
+      !modeSelect.style &&
+      !modeSelect.modes?.length
+    ) {
+      delete config.mode_select;
+    }
+    fireEvent(this, 'config-changed', { config });
   }
 
   static override readonly styles: CSSResult = css`

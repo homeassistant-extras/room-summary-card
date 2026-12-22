@@ -24,7 +24,8 @@ export const styles = css`
     --entity-columns: var(--entity-columns-fallback, 1);
     height: 100%;
     display: grid;
-    grid-auto-flow: column;
+    /* dense: icons after a mode select fill the rows it left free */
+    grid-auto-flow: column dense;
     grid-template-rows: repeat(var(--user-entities-wrap, 4), 1fr);
     grid-auto-columns: 1fr;
     justify-self: end;
@@ -64,6 +65,46 @@ export const styles = css`
         var(--user-entities-max-columns, 99)
       );
     }
+  }
+
+  /* Vertical HA mode select (mode_select): one row per mode, as wide as the
+     round entity icons. Knobs (under styles.entities):
+     - --user-mode-select-icon-size — mode icon size (default half the width)
+     - --user-entity-icon-size — width, shared with the round icons */
+  .mode-select {
+    --control-select-thickness: 100%;
+    --control-select-border-radius: var(--user-mode-select-radius, 999px);
+    --control-select-button-border-radius: var(
+      --user-mode-select-radius,
+      999px
+    );
+    --control-select-padding: 4px;
+    container-type: inline-size;
+    --mdc-icon-size: var(--user-mode-select-icon-size, 50cqi);
+    width: var(--user-entity-icon-size, 100%);
+    height: 100%;
+    align-self: stretch;
+  }
+
+  /* mode_select style: menu — HA's dropdown with a plain button trigger
+     wrapping the normal icon. The icon ignores pointer events so taps reach
+     the button (and the dropdown), not the icon's tap/hold handler. */
+  .mode-menu {
+    display: block;
+    width: 100%;
+  }
+  .mode-menu-trigger {
+    all: unset;
+    display: block;
+    width: 100%;
+    cursor: pointer;
+    border-radius: 50%;
+  }
+  .mode-menu-trigger:focus-visible {
+    outline: 2px solid var(--primary-color);
+  }
+  .mode-menu-trigger > * {
+    pointer-events: none;
   }
 
   /* Keep icon labels/state text left-to-right despite the rtl grid. */

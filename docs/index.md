@@ -130,6 +130,20 @@ Small overlay icons that appear on entity icons to provide additional visual inf
 
 📖 **See [Badge Configuration](configuration/BADGE-CONFIGURATION.md) for complete documentation.**
 
+### Mode Select
+
+Switch climate and water heater modes right from the entity column:
+
+- **Stacked buttons**: one button per mode, using Home Assistant's icons and colors
+- **Menu**: keep a single icon and tap it for a list of modes
+- **Pick and order** which modes show
+
+| Stacked buttons                     | Menu                                  |
+| ----------------------------------- | ------------------------------------- |
+| ![Buttons](assets/mode-select.webp) | ![Menu](assets/mode-select-menu.webp) |
+
+📖 **See [Mode Select](configuration/MODE-SELECT-CONFIGURATION.md) for configuration details.**
+
 ### Entity and sensor labels
 
 Optional captions under entity icons (`show_entity_labels`) or beside climate sensors:
